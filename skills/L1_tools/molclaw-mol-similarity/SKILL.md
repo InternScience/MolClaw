@@ -1,6 +1,6 @@
 ---
 name: molclaw-mol-similarity
-description: Calculate both Tanimoto similarities and the count of shared structural fragments between a target molecule and a list of candidate molecules via Morgan fingerprints. 
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__calculate_common_fragments`, `mcp__molclaw-scp__calculate_morgan_fingerprint_similarity`. Calculate both Tanimoto similarities and the count of shared structural fragments between a target molecule and a list of candidate molecules via Morgan fingerprints."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -8,10 +8,9 @@ metadata:
 
 # Molecule Similarity Calculation
 
-Note: 
-- Local files are not directly accessible by the server. Please upload them to the server using `molclaw-file-transfer` before execution. 
-- For PDB file inputs, it is recommended to preprocess them using `molclaw-pdbfixer` before execution.
-- Please refer to skill `molclaw-scp-server` to complete tool invocation.
+## Invocation
+
+Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
 
 **Scene 1**: Compute the Tanimoto similarities between a target molecule and a list of candidate molecules using Morgan fingerprints. Need to use the tool *calculate_morgan_fingerprint_similarity*.
 

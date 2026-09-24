@@ -2,3 +2,6 @@
 .env
 .env.*
 !.env.template
+molclaw_run/mcp_adapter/node_modules/
+__pycache__/
+*.pyc

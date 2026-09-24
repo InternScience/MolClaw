@@ -1,12 +1,6 @@
 ---
 name: molclaw-interaction-visualizer
-description: >
-  **PRIMARY tool for all single-structure interaction analysis.** MCP-exposed protein–ligand /
-  peptide / protein–protein interaction analysis and Schrödinger-style multi-dimensional
-  visualization. Pure Python/NumPy engine covering 9 interaction types with 2D diagram,
-  3D PyMOL rendering, residue bar, interface heatmap, interface network, and decision-ready
-  CSV/JSON export. Always use this tool first; fall back to ProLIF MCP only for batch
-  docking fingerprint comparison or MD trajectory analysis.
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__interaction_visualizer`. **PRIMARY tool for all single-structure interaction analysis.** MCP-exposed protein–ligand / peptide / protein–protein interaction analysis and Schrödinger-style multi-dimensional visualization. Pure Python/NumPy engine covering 9 interaction types with 2D diagram, 3D PyMOL rendering, residue bar, interface heatmap, interface network, and decision-ready CSV/JSON export. Always use this tool first; fall back…"
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -20,10 +14,9 @@ metadata:
 
 # Interaction Visualizer — MCP and Local Analysis
 
-Note: 
-- Local files are not directly accessible by the server. Please upload them to the server using `molclaw-file-transfer` before execution. 
-- For PDB file inputs, it is recommended to preprocess them using `molclaw-pdbfixer` before execution.
-- Please refer to skill `molclaw-scp-server` to complete tool invocation.
+## Invocation
+
+Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
 
 > [!NOTE]
 > The current MolClaw server exposes this capability as the MCP tool
@@ -76,7 +69,7 @@ Note:
 | Parameter | Source Guidance |
 |-----------|----------------|
 | `--complex` | Pre-merged complex PDB from docking output, Boltz-2/Chai-1 predicted structure, MD extracted frame, or crystal structure |
-| `--receptor` | Protein PDB from `molclaw-protein-structure-retrieve` → `molclaw-pdbfixer`, or predicted structure |
+| `--receptor` | Protein PDB from `molclaw-protein-structure-retrieve` → `molclaw-fix-pdb`, or predicted structure |
 | `--ligand` | Docking pose file from `molclaw-quickvina-docking` (.pdbqt), `molclaw-karmadock-tool` (.sdf), an externally supplied DiffDock SDF, or any .mol/.mol2/.xyz |
 | `--partner_pdb` | Partner protein PDB for peptide/protein modes (from `molclaw-extract-chains` or separate structure) |
 | `--resid_offset` | PDB→UniProt offset computed from sequence alignment (L3 Principle 17) |
@@ -342,7 +335,7 @@ These are qualitative drug-chemist-style labels. They are NOT quantitative bindi
 | `molclaw-quickvina-docking` | PDBQT docking pose + affinity score | `--ligand` (PDBQT) + `--score` |
 | Externally supplied DiffDock result | SDF docking pose + confidence | `--ligand` (SDF) + `--score`; `diffdock_auto` is not deployed on the current MCP server |
 | `molclaw-karmadock-tool` | SDF docking pose + score | `--ligand` (SDF) + `--score` |
-| `molclaw-pdbfixer` | Cleaned receptor PDB | `--receptor` |
+| `molclaw-fix-pdb` | Cleaned receptor PDB | `--receptor` |
 | `molclaw-fix-pdb` | Fixed PDB structure | `--receptor` or `--complex` |
 | `molclaw-protein-structure-retrieve` | PDB file from RCSB/AlphaFold | `--receptor` or `--complex` |
 | `molclaw-chai1-predict` | Predicted complex structure | `--complex` |

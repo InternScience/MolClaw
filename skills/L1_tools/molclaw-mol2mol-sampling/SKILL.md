@@ -1,6 +1,6 @@
 ---
 name: molclaw-mol2mol-sampling
-description: Generate new molecules sampling from the input molecule. 
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__reinvent_mol2mol_sampling`. Generate new molecules sampling from the input molecule."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -8,10 +8,9 @@ metadata:
 
 # Mol2Mol Molecule Generation
 
-Note: 
-- Local files are not directly accessible by the server. Please upload them to the server using `molclaw-file-transfer` before execution. 
-- For PDB file inputs, it is recommended to preprocess them using `molclaw-pdbfixer` before execution.
-- Please refer to skill `molclaw-scp-server` to complete tool invocation.
+## Invocation
+
+Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
 
 The description of tool *reinvent_mol2mol_sampling*.
 

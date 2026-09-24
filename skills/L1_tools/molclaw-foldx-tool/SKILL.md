@@ -1,12 +1,6 @@
 ---
 name: molclaw-foldx-tool
-description: >
-  FoldX protein stability and mutation analysis tool. Supports 8 modes: structure
-  repair (RepairPDB), stability calculation (Stability), mutation ΔΔG (BuildModel),
-  complex interface energy (AnalyseComplex), alanine scanning (AlaScan), position
-  scanning (PositionScan), PSSM generation (Pssm), and per-residue energy
-  decomposition (SequenceDetail). Covers fast empirical force-field evaluation
-  between geometric analysis (interaction-visualizer) and full MD simulation (MMPBSA).
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__foldx_tool`. FoldX protein stability and mutation analysis tool. Supports 8 modes: structure repair (RepairPDB), stability calculation (Stability), mutation ΔΔG (BuildModel), complex interface energy (AnalyseComplex), alanine scanning (AlaScan), position scanning (PositionScan), PSSM generation (Pssm), and per-residue energy decomposition (SequenceDetail). Covers fast empirical force-field evaluation between geometric analysis…"
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -24,20 +18,19 @@ metadata:
 
 # FoldX Protein Stability & Mutation Analysis
 
-Note: 
-- Local files are not directly accessible by the server. Please upload them to the server using `molclaw-file-transfer` before execution. 
-- For PDB file inputs, it is recommended to preprocess them using `molclaw-pdbfixer` before execution.
-- Please refer to skill `molclaw-scp-server` to complete tool invocation.
+## Invocation
+
+Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
 
 ## Critical Prerequisite
 
 > **MANDATORY: Run `mode=repairpdb` on every PDB before any other FoldX mode.**
 > FoldX optimizes side-chain rotamers against its own empirical energy function;
 > unrepaired structures produce unreliable energy values. This is independent of
-> `molclaw-pdbfixer` — even pdbfixer-repaired structures need FoldX RepairPDB.
+> `molclaw-fix-pdb` — even pdbfixer-repaired structures need FoldX RepairPDB.
 > The output `*_Repair.pdb` is the ONLY acceptable input for subsequent FoldX modes.
 
-- For PDB file inputs, it is recommended to preprocess them using `molclaw-pdbfixer` before FoldX RepairPDB.
+- For PDB file inputs, it is recommended to preprocess them using `molclaw-fix-pdb` before FoldX RepairPDB.
 
 ## When To Use This Skill
 
@@ -330,7 +323,7 @@ Key output: `SD_{stem}.fxout`.
 
 ## Relationship to Other Tools
 
-- **vs `molclaw-pdbfixer` (fix_pdb):** PDBFixer does topology repair (missing atoms, non-standard residues). FoldX RepairPDB does energy-based side-chain optimization. For FoldX workflows, apply BOTH: pdbfixer first, then FoldX repairpdb.
-- **vs `molclaw-protein-ligand-mmpbsa` / `molclaw-protein-protein-mmpbsa`:** MMPBSA uses MD simulation for precise ΔG (Tier 4, hours). FoldX provides fast empirical ΔG/ΔΔG (Tier 3, minutes). Use FoldX for screening/ranking, MMPBSA for final validation of top candidates.
+- **vs `molclaw-fix-pdb` (fix_pdb):** PDBFixer does topology repair (missing atoms, non-standard residues). FoldX RepairPDB does energy-based side-chain optimization. For FoldX workflows, apply BOTH: pdbfixer first, then FoldX repairpdb.
+- **vs `molclaw-mmpbsa-toolkit`:** MMPBSA uses MD simulation for precise ΔG (Tier 4, hours). FoldX provides fast empirical ΔG/ΔΔG (Tier 3, minutes). Use FoldX for screening/ranking, MMPBSA for final validation of top candidates.
 - **vs `molclaw-interaction-visualizer`:** interaction-visualizer analyzes geometric interactions (H-bonds, hydrophobic contacts, etc.). FoldX provides energy quantification. They are complementary — use interaction-visualizer for visual/geometric analysis, FoldX for energy-based ranking.
 - **vs `proteinmpnn_tool`:** ProteinMPNN designs sequences from structure (generative). FoldX evaluates mutations on existing sequences (evaluative). Use ProteinMPNN for design, FoldX BuildModel/PositionScan for evaluation and cross-validation.

@@ -1,12 +1,20 @@
 ---
 name: molclaw-scp-server
-description: All tools utilized within MolClaw skills connect via the MCP protocol. This skill is the unified guide for connecting to the deployed MCP server before invoking tools.
+description: Use the configured MolClaw MCP tools through Claude; direct Python SDK access is an optional fallback for standalone scripts.
 license: MIT license
 metadata:
     skill-author: PJLab
 ---
 
 SCP (Science Context Protocol) is an open-source standard protocol designed to accelerate scientific discovery by building a global collaboration network for autonomous scientific agents, connecting heterogeneous scientific resources (software tools, AI models, datasets, workflow engines, lab instruments, etc.).
+
+## Claude MCP usage
+
+The MolClaw Claude runner configures the `molclaw-scp` MCP client in each sample workspace. Call the tool names and parameter schemas exposed in Claude's live tool list; do not write a Python MCP client inside an agent answer merely to invoke a listed tool. The client keeps a long-running server job alive through polling and retries recoverable forwarding interruptions with the same job ID. It also supports local-path upload/download when the file-transfer tool schema advertises `local_file_path`; see `molclaw-file-transfer`. A server-side path is not a local file. The public SCP service retains its original Base64 API.
+
+Before running Claude with skills, install the public client's JavaScript dependencies once with `npm install --prefix molclaw_run/mcp_adapter`, use Node 22.22 or newer, and export `SCP_HUB_API_KEY` in the runner's environment. The runner's per-sample MCP config inherits that credential without writing it to disk and limits local file access to that sample's workspace. `MOLCLAW_NODE_BIN` can select a different Node executable. `--claude-mode non` does not inject the MolClaw MCP client.
+
+The Python examples below are for standalone scripts that connect directly to SCP. They bypass the Claude stdio client and its polling, recovery, and local-path extensions.
 
 ### 1. Server Definition
 

@@ -1,8 +1,6 @@
 ---
 name: molclaw-visualize-protein
-description: >
-  Render a server-side PDB protein structure as a PNG with the MolClaw MCP tool
-  `visualize_protein`.
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__visualize_protein`. Render a server-side PDB protein structure as a PNG with the MolClaw MCP tool `visualize_protein`.\n"
 license: MIT license
 metadata:
   skill-author: PJLab
@@ -12,6 +10,9 @@ metadata:
 
 # MolClaw Protein Visualization
 
+## Invocation
+
+Use the exact tool name and parameter schema exposed by the current harness.
 Use the live MCP tool `visualize_protein` when the task needs an image of a
 protein structure from a PDB file.
 
@@ -32,10 +33,10 @@ Use the path returned by protein retrieval, prediction, or `fix_pdb`. For a
 local PDB, upload it with the MolClaw file-transfer tool first. Do not pass a
 local workspace path or fabricate a server path.
 
-## MCP call
+## Arguments
 
-```xml
-<tool_call>{"tool_name":"visualize_protein","arguments":{"pdb_file_path":"<artifact:structure/protein.pdb>"}}</tool_call>
+```json
+{"pdb_file_path":"/server/path/protein.pdb"}
 ```
 
 ## Output
@@ -46,9 +47,8 @@ On success, the result contains:
 - `msg`
 - `image_path`: server-generated PNG path
 
-Treat the returned PNG as the authoritative visualization artifact. In
-Drug-Pipe online inference, its raw server path is converted to a canonical
-artifact reference before entering model-visible context or the final answer.
+Treat the returned PNG path as the authoritative visualization artifact and
+preserve it exactly for downstream calls.
 
 If the tool reports a missing or invalid PDB, preserve the error observation,
 obtain or repair a valid server-side PDB, and retry only when justified.

@@ -82,6 +82,23 @@ def _copy_tree(src: str, dst: str) -> None:
             shutil.copy2(src_path, dst_path)
 
 
+def _sample_mcp_config(sample_dir: str, adapter_entry: str, node_bin: str) -> str:
+    """Give Claude the public stdio adapter without writing credentials to disk."""
+    if not os.environ.get("SCP_HUB_API_KEY") and not os.environ.get("MOLCLAW_SCP_API_KEY"):
+        raise RuntimeError("Set SCP_HUB_API_KEY (or MOLCLAW_SCP_API_KEY) before running Claude with MolClaw skills")
+    if not os.path.isfile(adapter_entry):
+        raise FileNotFoundError(f"MolClaw MCP adapter is missing: {adapter_entry}")
+    config_path = os.path.join(sample_dir, ".molclaw-mcp.json")
+    config = {"mcpServers": {"molclaw-scp": {
+        "command": node_bin,
+        "args": [adapter_entry],
+        "env": {"MOLCLAW_LOCAL_FILE_ROOT": sample_dir},
+    }}}
+    with open(config_path, "w", encoding="utf-8") as stream:
+        json.dump(config, stream, ensure_ascii=False, indent=2)
+    return config_path
+
+
 def _build_prompt(query: str, answer_hint: str, mode: str, input_file: str | None) -> str:
     lines: list[str] = []
     lines.append((query or "").strip())
@@ -307,6 +324,14 @@ def _run_one_claude(args: tuple[Any, ...]) -> tuple[int, dict | None]:
     if mode == "both":
         _copy_tree(skills_src_dir, claude_skills_dir)
 
+    call_extra_args = list(extra_args)
+    if mode == "both" and settings.get("use_molclaw_mcp", True):
+        adapter_entry = os.path.join(_llm_bench_root, "molclaw_run", "mcp_adapter", "stdio_public.mjs")
+        mcp_config = _sample_mcp_config(
+            sample_dir, adapter_entry, os.environ.get("MOLCLAW_NODE_BIN", "node")
+        )
+        call_extra_args.extend(["--mcp-config", mcp_config])
+
     extra_answer_hint = getattr(loader, "get_extra_answer_hint", lambda s, t: None)(sample, subtask) or ANSWER_OUTPUT_HINT
     prompt = _build_prompt(query, extra_answer_hint, mode, input_filename)
 
@@ -316,7 +341,7 @@ def _run_one_claude(args: tuple[Any, ...]) -> tuple[int, dict | None]:
         prompt=prompt,
         claude_bin=claude_bin,
         llm_model=str(model or ""),
-        extra_args=extra_args,
+        extra_args=call_extra_args,
     )
 
     claude_result_md_path = os.path.join(sample_dir, "result.md")
@@ -448,7 +473,7 @@ def main() -> None:
     with open(os.path.join(bench_run_dir, "claude_run_meta.json"), "w", encoding="utf-8") as f:
         json.dump(run_meta, f, ensure_ascii=False, indent=2)
 
-    skills_src_dir = os.path.join(_workspace_root, "skills")
+    skills_src_dir = os.path.join(_llm_bench_root, "skills")
 
     for task_name in tasks:
         loader = get_loader(task_name)

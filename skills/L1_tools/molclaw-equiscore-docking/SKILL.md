@@ -1,6 +1,6 @@
 ---
 name: molclaw-equiscore-docking
-description: End-to-end docking-score ranking using EquiScore for candidate molecules against a target protein.
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__convert_complex_cif_to_pdb`, `mcp__molclaw-scp__convert_pdb_to_pdbqt_dock`, `mcp__molclaw-scp__convert_smiles_to_format`. End-to-end docking-score ranking using EquiScore for candidate molecules against a target protein."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -8,10 +8,9 @@ metadata:
 
 # 1. EquiScore Docking Ranking Skill
 
-Note: 
-- Local files are not directly accessible by the server. Please upload them to the server using `molclaw-file-transfer` before execution. 
-- For PDB file inputs, it is recommended to preprocess them using `molclaw-pdbfixer` before execution.
-- Please refer to skill `molclaw-scp-server` to complete tool invocation.
+## Invocation
+
+Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
 
 step 1. Retrieve target protein structure (skip if user already provides PDB).
 - Use skill `molclaw-protein-structure-retrieve`.

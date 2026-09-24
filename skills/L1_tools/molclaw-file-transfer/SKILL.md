@@ -1,6 +1,6 @@
 ---
 name: molclaw-file-transfer
-description: Implement data transmission between the local computer and the MCP Server using Base64 encoding 
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__base64_to_server_file`, `mcp__molclaw-scp__server_file_to_base64`. Transfer files through the MCP client using a local path when supported, or Base64 directly."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -8,10 +8,13 @@ metadata:
 
 # File Transfer
 
-Note: 
-- Local files are not directly accessible by the server. Please upload them to the server using `molclaw-file-transfer` before execution. 
-- For PDB file inputs, it is recommended to preprocess them using `molclaw-pdbfixer` before execution.
-- Please refer to skill `molclaw-scp-server` to complete tool invocation.
+## Invocation
+
+Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+
+When the client-exposed schema includes `local_file_path`, prefer this client-side form for files already present in the current local workspace. For upload, call `base64_to_server_file` with `file_name` and `local_file_path` and omit `file_base64_string`. For download, call `server_file_to_base64` with the server's `file_path` and a new, unique filename in `local_file_path`; a successful result returns its absolute local path. Reuse that returned path for later local operations or uploads. An absolute path inside the allowed workspace is also accepted; use it for a file created by a local tool. Do not copy file bytes through the model output. The client validates the path and performs the encoding or decoding; the MCP server still uses its original Base64 interface. If the exposed schema lacks `local_file_path`, use the original Base64 form below. Do not supply both upload forms in one call.
+
+The Python examples below call the public SCP service directly and demonstrate its original Base64 interface. They do not show the client-side path extension.
 
 ### 1. Transfer local file to SCP server
 

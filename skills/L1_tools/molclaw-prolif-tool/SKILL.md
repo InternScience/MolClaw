@@ -1,6 +1,6 @@
 ---
 name: molclaw-prolif-tool
-description: Unified ProLIF analysis skill covering MD trajectories, docking poses, single complex structures, and protein-protein interfaces.
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__prolif_docking`, `mcp__molclaw-scp__prolif_md`, `mcp__molclaw-scp__prolif_pdb`, `mcp__molclaw-scp__prolif_protein_protein`. Unified ProLIF analysis skill covering MD trajectories, docking poses, single complex structures, and protein-protein interfaces."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -13,10 +13,9 @@ metadata:
 
 # ProLIF Multi-Scenario Analysis Toolkit
 
-Note: 
-- Local files are not directly accessible by the server. Please upload them to the server using `molclaw-file-transfer` before execution. 
-- For PDB file inputs, it is recommended to preprocess them using `molclaw-pdbfixer` before execution.
-- Please refer to skill `molclaw-scp-server` to complete tool invocation.
+## Invocation
+
+Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
 
 > [!IMPORTANT]
 > **Tool Priority:** For **single-structure** interaction analysis (one complex, one pose),
@@ -30,7 +29,7 @@ Note:
 
 > [!NOTE]
 > Local files are not directly accessible by the server. Please upload them to the server using `molclaw-file-transfer` before execution.
-> For PDB file inputs, it is recommended to preprocess them using `molclaw-pdbfixer` before execution.
+> For PDB file inputs, it is recommended to preprocess them using `molclaw-fix-pdb` before execution.
 
 ## Usage
 

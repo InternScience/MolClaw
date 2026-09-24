@@ -5,12 +5,12 @@ set -u
 set -o pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LLM_BENCH_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
-WORKSPACE_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd)"
-cd "$WORKSPACE_DIR" || exit 1
+PROJECT_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+WORKSPACE_DIR="$(dirname "$PROJECT_DIR")"
+cd "$PROJECT_DIR" || exit 1
 
 export PYTHONPATH="$WORKSPACE_DIR${PYTHONPATH:+:$PYTHONPATH}"
-export PYTHONPATH="$LLM_BENCH_DIR${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$PROJECT_DIR${PYTHONPATH:+:$PYTHONPATH}"
 
 CFG_FILE="claude_template.yaml"
 CLAUDE_MODE="both"
@@ -72,10 +72,10 @@ if [[ "$CFG_FILE" = /* ]]; then
   resolved_cfg="$CFG_FILE"
 elif [[ -f "$CFG_FILE" ]]; then
   resolved_cfg="$CFG_FILE"
-elif [[ -f "$LLM_BENCH_DIR/config/$CFG_FILE" ]]; then
-  resolved_cfg="$LLM_BENCH_DIR/config/$CFG_FILE"
-elif [[ "$CFG_FILE" == config/* && -f "$LLM_BENCH_DIR/$CFG_FILE" ]]; then
-  resolved_cfg="$LLM_BENCH_DIR/$CFG_FILE"
+elif [[ -f "$PROJECT_DIR/config/$CFG_FILE" ]]; then
+  resolved_cfg="$PROJECT_DIR/config/$CFG_FILE"
+elif [[ "$CFG_FILE" == config/* && -f "$PROJECT_DIR/$CFG_FILE" ]]; then
+  resolved_cfg="$PROJECT_DIR/$CFG_FILE"
 else
   resolved_cfg="$CFG_FILE"
 fi
@@ -87,7 +87,7 @@ fi
 CFG_FILE="$resolved_cfg"
 
 cmd=(
-  python "$LLM_BENCH_DIR/infer/claude_agent/run_claude.py"
+  python "$PROJECT_DIR/molclaw_run/infer/claude_agent/run_claude.py"
   --cfg "$CFG_FILE"
   --claude-mode "$CLAUDE_MODE"
   --claude-bin "$CLAUDE_BIN"
@@ -107,4 +107,4 @@ if [ -z "$captured" ]; then
 fi
 results_dir="$captured"
 
-python "$WORKSPACE_DIR/molbench/eval/run_eval_bench.py" "$results_dir" --cfg "$CFG_FILE"
+python "$PROJECT_DIR/molbench/eval/run_eval_bench.py" "$results_dir" --cfg "$CFG_FILE"

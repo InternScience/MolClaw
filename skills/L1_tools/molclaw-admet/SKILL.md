@@ -1,6 +1,6 @@
 ---
 name: molclaw-admet
-description: Predict the ADMET (absorption, distribution, metabolism, excretion, and toxicity) properties of the input molecules. 
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__pred_mol_admet`. Predict the ADMET (absorption, distribution, metabolism, excretion, and toxicity) properties of the input molecules."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -8,10 +8,9 @@ metadata:
 
 # ADMET Properties Prediction
 
-Note: 
-- Local files are not directly accessible by the server. Please upload them to the server using `molclaw-file-transfer` before execution. 
-- For PDB file inputs, it is recommended to preprocess them using `molclaw-pdbfixer` before execution.
-- Please refer to skill `molclaw-scp-server` to complete tool invocation.
+## Invocation
+
+Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
 
 The description of tool *pred_mol_admet*.
 
