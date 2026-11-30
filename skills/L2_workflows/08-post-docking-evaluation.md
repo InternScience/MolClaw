@@ -59,7 +59,7 @@ For each top-ranked candidate from Module 1, run `molclaw-interaction-visualizer
 1. Select top-ranked candidates from Module 1 (or Module 3 if running after consensus).
 2. For each candidate, run the interaction visualizer on the docking pose:
    ```bash
-   python "${MOLCLAW_ROOT:?Set MOLCLAW_ROOT to your MolClaw checkout}/utils/molclaw_interaction_visualizer.py" \
+   python molclaw_interaction_visualizer.py \
        --receptor prepared.pdb --ligand best_pose.sdf \
        --mode ligand --out_dir viz_out \
        --resid_offset <offset> --score <vina_score> \

@@ -24,6 +24,4 @@ Use the exact tool name and parameter schema exposed by the current harness. All
 2. `gmx_mmpbsa_propro` consumes that directory as `work_dir`; choose `method` from `gb`, `pb`, or `both`.
 3. `analyze_mmpbsa` consumes the calculation output as `work_dir`.
 
-Check each call's `status`, preserve returned directories exactly, and do not treat dry-run outputs as scientific results.
-
-For parameters, examples and recovery steps, see the [protein-ligand workflow](../molclaw-protein-ligand-mmpbsa/SKILL.md) or the [protein-protein workflow](../molclaw-protein-protein-mmpbsa/SKILL.md).
+Check each call's `status`, preserve returned directories exactly, and do not treat dry-run outputs as scientific results. Detailed protein-ligand and protein-protein handoff and recovery notes are retained under this skill's `references/` directory; read only the relevant files when needed.

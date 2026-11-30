@@ -102,7 +102,7 @@ For each returned Model-service artifact path, use `download_file_from_server_sc
 Run `molclaw-interaction-visualizer` in peptide mode on the validated complex structure (Chai-1 or HDOCK output):
 
 ```bash
-python "${MOLCLAW_ROOT:?Set MOLCLAW_ROOT to your MolClaw checkout}/utils/molclaw_interaction_visualizer.py" \
+python molclaw_interaction_visualizer.py \
     --complex chai1_complex.pdb --mode peptide \
     --partner_chain <hdock_partner_chain_or_known_chai1_partner_chain> --out_dir viz_out \
     --resid_offset <offset> --title "PeptideBinder-Target"

@@ -70,7 +70,7 @@ Each round consists of four steps forming an **Evaluate → Diagnose → Design 
    - **Option A (MCP):** Convert Boltz-2 CIF to PDB, then call `analyze_protein_ligand_interactions` — map all interactions.
    - **Option B (local, preferred when 2D diagram or partner_site CSV needed, or when MCP unavailable):** Run `molclaw-interaction-visualizer`:
      ```bash
-     python "${MOLCLAW_ROOT:?Set MOLCLAW_ROOT to your MolClaw checkout}/utils/molclaw_interaction_visualizer.py" \
+     python molclaw_interaction_visualizer.py \
          --receptor prepared.pdb --ligand docking_pose.sdf \
          --mode ligand --out_dir viz_out \
          --resid_offset <offset> --score <vina_score> \
