@@ -6,7 +6,7 @@ import path from 'node:path';
 import {createLocalFileTransfer,projectTransferTools} from './local_file_transfer.mjs';
 import {createAdapter} from './adapter_server.mjs';
 
-const UP='base64_to_server_file',DOWN='server_file_to_base64';
+const UP='upload_file_to_server',DOWN='download_file_from_server';
 function response(value,isError=false) {return {isError,content:[{type:'text',text:JSON.stringify(value)}]};}
 async function fixture(fn) {
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'molclaw-transfer-'));
@@ -76,7 +76,7 @@ test('rejects traversal, symlink escape and missing workspace configuration',asy
   }finally {await fs.rm(outside,{recursive:true,force:true});}
 }));
 
-test('adapter transforms both directions without bypassing existing polling request',async()=>fixture(async root=>{
+test('public adapter transforms both directions using only advertised arguments',async()=>fixture(async root=>{
   const file=path.join(root,'upload.bin'),download=path.join(root,'download.bin');
   await fs.writeFile(file,Buffer.from([0,255,42]));
   const seen=[];
@@ -90,7 +90,7 @@ test('adapter transforms both directions without bypassing existing polling requ
     if(rpc.params.name===UP)return response({status:'success',save_file:'/remote/upload.bin'});
     return response({status:'success',base64_string:Buffer.from([1,2,3]).toString('base64'),file_name:'download.bin'});
   }};
-  const server=createAdapter({Server,schemas,remote,localFileRoot:root});
+  const server=createAdapter({Server,schemas,remote,polling:false,localFileRoot:root});
   const list=await server.handlers.get(schemas.ListToolsRequestSchema)({params:{}});
   assert.ok(list.tools[0].inputSchema.properties.local_file_path);
   await server.handlers.get(schemas.CallToolRequestSchema)({params:{name:UP,arguments:{file_name:'upload.bin',local_file_path:file}}},{signal:new AbortController().signal});
@@ -99,5 +99,6 @@ test('adapter transforms both directions without bypassing existing polling requ
   assert.equal(seen[1].params.arguments.local_file_path,undefined);
   assert.equal(JSON.parse(result.content[0].text).local_file_path,await fs.realpath(download));
   assert.deepEqual(await fs.readFile(download),Buffer.from([1,2,3]));
+  assert.ok(seen.every(rpc => !Object.hasOwn(rpc.params.arguments, "_molclaw_poll")));
   assert.equal(seen.length,2);
 }));

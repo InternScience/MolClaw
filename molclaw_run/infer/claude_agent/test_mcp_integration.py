@@ -14,11 +14,14 @@ class McpIntegrationTest(unittest.TestCase):
             workspace = Path(directory)
             entry = workspace / "stdio_public.mjs"
             entry.write_text("// test\n")
-            with patch.dict(os.environ, {"SCP_HUB_API_KEY": "test-secret", "MOLCLAW_SCP_API_KEY": ""}):
+            with patch.dict(os.environ, {"SCP_HUB_API_KEY": "test-secret", "MOLCLAW_SCP_API_KEY": ""}, clear=True):
                 config_path = run_claude._sample_mcp_config(str(workspace), str(entry), "node")
             raw = Path(config_path).read_text()
             self.assertNotIn("test-secret", raw)
             server = json.loads(raw)["mcpServers"]["molclaw-scp"]
+            model = json.loads(raw)["mcpServers"]["molclaw-model"]
+            self.assertEqual(model["env"]["MOLCLAW_SCP_SERVER_URL"],
+                             "https://scp.intern-ai.org.cn/api/v1/mcp/3/DrugSDA-Model")
             self.assertEqual(server["command"], "node")
             self.assertEqual(server["args"], [str(entry)])
             self.assertEqual(server["env"], {"MOLCLAW_LOCAL_FILE_ROOT": str(workspace)})

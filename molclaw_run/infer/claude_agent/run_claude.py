@@ -94,6 +94,16 @@ def _sample_mcp_config(sample_dir: str, adapter_entry: str, node_bin: str) -> st
         "args": [adapter_entry],
         "env": {"MOLCLAW_LOCAL_FILE_ROOT": sample_dir},
     }}}
+    # A custom single-server deployment may already expose the entire catalog.
+    model_url = os.environ.get("MOLCLAW_SCP_MODEL_URL")
+    tool_url = os.environ.get("MOLCLAW_SCP_SERVER_URL") or os.environ.get("MOLCLAW_SCP_MCP_URL")
+    public_tool = "https://scp.intern-ai.org.cn/api/v1/mcp/2/DrugSDA-Tool"
+    if model_url or not tool_url or tool_url.rstrip("/") == public_tool:
+        config["mcpServers"]["molclaw-model"] = {
+            "command": node_bin,
+            "args": [adapter_entry],
+            "env": {"MOLCLAW_SCP_SERVER_URL": model_url or "https://scp.intern-ai.org.cn/api/v1/mcp/3/DrugSDA-Model"},
+        }
     with open(config_path, "w", encoding="utf-8") as stream:
         json.dump(config, stream, ensure_ascii=False, indent=2)
     return config_path

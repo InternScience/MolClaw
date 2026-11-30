@@ -1,6 +1,6 @@
 ---
 name: molclaw-visualize-protein
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__visualize_protein`. Render a server-side PDB protein structure as a PNG with the MolClaw MCP tool `visualize_protein`.\n"
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__visualize_protein`. Render a server-side PDB protein structure as a PNG with the MolClaw MCP tool `visualize_protein`.\n"
 license: MIT license
 metadata:
   skill-author: PJLab

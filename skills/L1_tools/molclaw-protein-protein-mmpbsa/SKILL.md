@@ -40,7 +40,7 @@ This skill guides agents through the protein-protein MM/GB(PB)SA pipeline with e
 
 ### Data Handover Contract
 
-1. `fix_pdb.output_file` → `prepare_protein_md.protein_pdb`
+1. `fix_pdb.fix_pdb_file_path` → `prepare_protein_md.protein_pdb`
 2. `prepare_protein_md.run_dir` → `gmx_mmpbsa_propro.work_dir`
 3. Optional analysis consumes the MM/GBSA result workspace: `gmx_mmpbsa_propro.output_dir` → `analyze_mmpbsa.work_dir`
 4. `gmx_mmpbsa_propro.output_files` (e.g., `gb_result_csv`, `pb_result_csv`) are the canonical GB/PB summaries for downstream reporting.
@@ -51,18 +51,12 @@ Never request users to provide intermediate GROMACS artifacts (`em.gro`, `md.xtc
 
 ### Step 1: `fix_pdb`
 
-- Entry checks
-  - Verify the complex PDB and supporting files are reachable and correspond to the intended chains.
-  - Disable `dry_run` when producing deliverable energies, toggle `add_hydrogens` per structural requirements.
-- Success criteria
-  - `status == "success"` and `output_file` contains a non-empty path.
-  - `atom_count`, `residue_count`, and `chain_count` provide diagnostics for downstream validation.
-  - On failure, return `msg` and abort before Step 2.
+Follow [the repair reference](reference_fix_pdb.md). Use the returned `fix_pdb_file_path`. Transfer the repaired file to the Model service before the next call.
 
 ### Step 2: `prepare_protein_md`
 
 - Entry checks
-  - Accept `protein_pdb = fix_pdb.output_file` as input.
+  - Accept `protein_pdb = fix_pdb.fix_pdb_file_path` as input.
   - `full_md=True` is enforced for this workflow, and `temperature`, `nvt_time`, and `npt_time` must align with resource limits.
 - Success criteria
   - `status == "success"` and `run_dir` contains the expected MD workspace.
@@ -94,7 +88,7 @@ Never request users to provide intermediate GROMACS artifacts (`em.gro`, `md.xtc
 
 ## Agent Flow
 
-- `fix_pdb.output_file` feeds `prepare_protein_md.protein_pdb`.
+- `fix_pdb.fix_pdb_file_path` feeds `prepare_protein_md.protein_pdb`.
 - `prepare_protein_md.run_dir` is the canonical `gmx_mmpbsa_propro.work_dir`.
 - `gmx_mmpbsa_propro.output_dir` is the canonical `analyze_mmpbsa.work_dir`.
 - `gmx_mmpbsa_propro.output_files.gb_result_csv`/`pb_result_csv` are the verified binding energy CSVs; both should be reported when `method="both"`.
@@ -104,26 +98,18 @@ Never request users to provide intermediate GROMACS artifacts (`em.gro`, `md.xtc
 
 ```python
 # Step 1: fix_pdb
-r1 = client.parse_result(await client.session.call_tool(
+r1 = tool_client.parse_result(await tool_client.session.call_tool(
     "fix_pdb",
-    arguments={
-        "input_path": "protein_protein_complex.pdb",
-        "add_hydrogens": True,
-        "ph": 7.0,
-        "remove_heterogens": False,
-        "remove_water": False,
-        "replace_nonstandard": False,
-        "add_missing_residues": False,
-        "dry_run": False,
-    },
+    arguments={"pdb_file_path": "protein_protein_complex.pdb", "add_atoms": "hydrogen"},
 ))
-fixed_pdb = r1["output_file"]
+fixed_pdb = r1["fix_pdb_file_path"]
+# Download fixed_pdb from Tool and upload it to Model as model_pdb (see molclaw-file-transfer).
 
 # Step 2: prepare_protein_md
 r2 = client.parse_result(await client.session.call_tool(
     "prepare_protein_md",
     arguments={
-        "protein_pdb": fixed_pdb,
+        "protein_pdb": model_pdb,
         "full_md": True,
         "md_time": 20.0,
         "temperature": 300.0,
@@ -162,7 +148,7 @@ if enable_analysis:
 ## Practical Parameter Sets
 
 1. **GB-only production run** (mirrors the CLI validation command)
-   - `fix_pdb`: `{"input_path": "protein_protein_complex.pdb", "add_hydrogens": True, "dry_run": False}`
+   - `fix_pdb`: `{"pdb_file_path": "protein_protein_complex.pdb", "add_atoms": "hydrogen"}`
   - `prepare_protein_md`: `{"protein_pdb": "protein_protein_complex_fixed.pdb", "full_md": True, "md_time": 20.0, "temperature": 300.0, "nvt_time": 1.0, "npt_time": 1.0}`
   - `gmx_mmpbsa_propro`: `{"work_dir": "Protein_MD_01", "method": "gb", "nproc": 64, "skip_mmpbsa": False}`
   - Optional `analyze_mmpbsa`: `{"work_dir": "gmx_mmpbsa_propro_result_dir"}`

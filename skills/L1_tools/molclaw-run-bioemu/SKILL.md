@@ -1,6 +1,6 @@
 ---
 name: molclaw-run-bioemu
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__extract_bioemu_structures`, `mcp__molclaw-scp__run_bioemu`. Run BioEmu sequence sampling and extract ensemble structures for downstream conformation analysis."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__extract_bioemu_structures`, `mcp__molclaw-model__run_bioemu`. Run BioEmu sequence sampling and extract ensemble structures for downstream conformation analysis."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -18,27 +18,27 @@ Use the exact tool name and parameter schema exposed by the current harness. Too
 
 The description of tool *run_bioemu*.
 
-```tex
-Generate BioEmu conformational samples for a sequence, store outputs under the shared result root, and return run metadata and key artifacts.
+```text
+Generate BioEmu conformational samples for a protein sequence and return run metadata plus key artifacts.
 Args:
-    sequence (str): Input sequence string or a path (FASTA/A3M) readable by BioEmu.
-    num_samples (int): Number of conformational samples to generate.
-    export_pdbs (bool): If True, export individual PDB files for each sample (default False).
-    dry_run (bool): If True, validate inputs and create run directory without executing BioEmu.
+    sequence (str): Input protein sequence string or path readable by BioEmu (required)
+    num_samples (int): Number of conformational samples to generate (required)
+    export_pdbs (bool): If True, export individual PDB files for each sample (default: False)
+    dry_run (bool): If True, validate inputs and create run directory without executing BioEmu (default: False)
 Return:
-    status (str): 'success' or 'error'.
-    msg (str): Human-readable summary or error message.
-    command (str): The invoked command ('run_bioemu').
-    run_dir (str|None): Path to the run-specific output directory under tool_result/bioemu_result.
-    output_dir (str|None): Same as `run_dir` for compatibility.
-    files (List[str]|None): Sorted list of generated files under the run directory.
-    pdb_path (str|None): First detected PDB file path if present.
-    xtc_path (str|None): First detected XTC file path if present.
-    sampling_statistics (dict|None): Parsed sampling statistics if available.
-    sampling_statistics_path (str|None): Path to sampling_statistics.json if present.
-    sequence_input (str|None): Resolved sequence or input path echoed by BioEmu.
-    num_samples_requested (int|None): Number of requested samples echoed back.
-    export_pdbs (bool|None): Whether PDB export was requested.
+    status (str): 'success' or 'error'
+    msg (str): Human-readable summary or error message
+    command (str): The invoked command ('run_bioemu')
+    run_dir (str|None): Path to the run-specific output directory under tool_result/bioemu_result
+    output_dir (str|None): Same as run_dir (for compatibility)
+    files (List[str]|None): Sorted list of generated files under the run directory
+    pdb_path (str|None): First detected PDB file path if PDB export was enabled
+    xtc_path (str|None): First detected XTC trajectory file path if present
+    sampling_statistics (dict|None): Parsed sampling statistics from sampling_statistics.json if available
+    sampling_statistics_path (str|None): Path to sampling_statistics.json if present
+    sequence_input (str|None): Resolved sequence or input path echoed by BioEmu
+    num_samples_requested (int|None): Number of requested samples echoed back
+    export_pdbs (bool|None): Whether PDB export was requested
 ```
 
 How to use tool *run_bioemu* :
@@ -82,8 +82,8 @@ key_output = result["run_dir"]
 
 The description of tool *extract_bioemu_structures*.
 
-```tex
-Extracts per-conformation structures and ensemble metadata from a BioEmu output directory for post-processing workflows.
+```text
+Extracts per-conformation structures and ensemble metadata from a BioEmu output directory.
 Args:
     input_dir (str): BioEmu output directory containing topology PDB and XTC trajectory.
     prefix (str): Prefix for individual PDB filenames, default 'conf'.
@@ -92,20 +92,13 @@ Args:
     no_individual_pdbs (bool): Skip individual PDB exports, default False.
     no_stats (bool): Skip ensemble statistics computation, default False.
     sidechain_relax (bool): Run sidechain relaxation step, default False.
-    dry_run (bool): Validate input and prepare output directory without extraction, default False.
+    dry_run (bool): Validate input without extraction, default False.
 Return:
     status (str): 'success', 'partial_success', or 'error'.
     msg (str): Human-readable extraction summary.
     output_dir (str): Run-specific directory under tool_result/bioemu_result.
-    input_dir (str): Resolved BioEmu input directory.
-    pdb_path (str | None): Resolved topology PDB path.
-    xtc_path (str | None): Resolved trajectory XTC path.
     individual_pdb_dir (str): Directory for individual extracted PDB files.
-    merged_pdb_path (str | None): Path to merged PDB file if requested.
-    ensemble_statistics_path (str | None): Path to ensemble statistics JSON when generated.
-    files (List[str]): Generated file paths relative to output_dir (e.g., 'individual_pdbs/conf_0000.pdb').
     exported_individual_count (int): Number of individual PDB files exported.
-    stats_available (bool): Whether statistics were generated.
 ```
 
 How to use tool *extract_bioemu_structures* :
@@ -164,7 +157,7 @@ Use the two tools in sequence via API calls:
 2. Pass that `run_dir` to *extract_bioemu_structures* for per-frame structure extraction.
 
 ```python
-client = DrugSDAClient("https://scp.intern-ai.org.cn/api/v1/mcp/2/DrugSDA-Tool")
+client = DrugSDAClient("https://scp.intern-ai.org.cn/api/v1/mcp/3/DrugSDA-Model")
 if not await client.connect():
     print("connection failed")
     return

@@ -1,6 +1,6 @@
 ---
 name: molclaw-mol-topology-metrics
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__calculate_mol_topology`. Compute a comprehensive set of topological descriptors for a list of SMILES strings, returning the Topological Polar Surface Area (TPSA), a series of valence and non-valence molecular connectivity indices (Chi0–Chi4), the Hall–Kier alpha value, and Kappa shape indices (Kappa1–Kappa3) for each input molecule."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__calc_molecule_descriptors`. Compute a comprehensive set of topological descriptors for a list of SMILES strings, returning the Topological Polar Surface Area (TPSA), a series of valence and non-valence molecular connectivity indices (Chi0–Chi4), the Hall–Kier alpha value, and Kappa shape indices (Kappa1–Kappa3) for each input molecule."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -12,41 +12,36 @@ metadata:
 
 Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
 
-The description of tool *calculate_mol_topology*.
+The description of tool *calc_molecule_descriptors*.
 
-```tex
-Compute a set of topological descriptors for each SMILES.
-Args:
-    smiles_list (List[str]): List of input SMILES strings, (e.g., ["N[C@@H](Cc1ccc(O)cc1)C(=O)O", "CC(C)C1=CC=CC=C1"])
-Return:
-    status (str): success/error
-    msg (str): message
-    metrics (List[dict]): List of dict, each containing several feature keys.
-        --smiles (str): A SMILES string of smiles_list
-        --tpsa (float): Topological polar surface area
-        --chi0v (float): Non-valence molecular connectivity index
-        --chi1v (float): Non-valence molecular connectivity index
-        --chi2v (float): Non-valence molecular connectivity index
-        --chi3v (float): Non-valence molecular connectivity index
-        --chi4v (float): Non-valence molecular connectivity index
-        --chi0n (float): Non-valence molecular connectivity index
-        --chi1n (float): Non-valence molecular connectivity index
-        --chi2n (float): Non-valence molecular connectivity index
-        --chi3n (float): Non-valence molecular connectivity index
-        --chi4n (float): Non-valence molecular connectivity index
-        --hall_kier_alpha (float): Hall–Kier alpha value
-        --kappa1 (float): Kappa shape index
-        --kappa2 (float): Kappa shape index
-        --kappa3 (float): Kappa shape index
+```text
+计算分子描述符（RDKit）。通过 group 选择一组指标，避免工具爆炸。
+
+        Args:
+            smiles_list: SMILES 列表。
+            group: 指标组：
+                basic - 分子式、分子量、重原子/键数、价电子、形式电荷；
+                hydrophobicity - LogP、摩尔折射率；
+                hbond - HBD、HBA；
+                structure_complexity - 可旋转键、环数、杂原子、桥头原子；
+                topology - TPSA、Chi/Kappa 拓扑指数；
+                drug_chemistry - QED、Lipinski 违规数；
+                charge - Gasteiger 电荷统计、形式电荷；
+                complexity - 自定义复杂度、芳香原子比例、非球形度。
+
+        Returns:
+            统一 envelope；metrics 为与输入顺序对应的列表，
+            无法解析的分子在对应位置返回 error 字段。
 ```
 
-How to use tool *calculate_mol_topology*:
+How to use tool *calc_molecule_descriptors*:
 
 ```python
 response = await client.session.call_tool(
-    "calculate_mol_topology",			
+    "calc_molecule_descriptors",
     arguments={
-        "smiles_list": smiles_list
+        "smiles_list": smiles_list,
+        "group": "topology"
     }
 )
 result = client.parse_result(response)

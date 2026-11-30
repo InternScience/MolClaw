@@ -1,6 +1,6 @@
 ---
 name: molclaw-visualize-molecule
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__visualize_molecule`. Render a molecule from a SMILES string or a server-side molecular structure file with the MolClaw MCP tool `visualize_molecule`.\n"
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__visualize_molecule`. Render a molecule from a SMILES string or a server-side molecular structure file with the MolClaw MCP tool `visualize_molecule`.\n"
 license: MIT license
 metadata:
   skill-author: PJLab

@@ -1,6 +1,6 @@
 ---
 name: molclaw-protein-ligand-interactions
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__analyze_protein_ligand_interactions`. Analyze protein-small-molecule contacts, interaction types, pocket composition, and steric clashes from a complex PDB."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__analyze_protein_ligand_interactions`. Analyze protein-small-molecule contacts, interaction types, pocket composition, and steric clashes from a complex PDB."
 license: MIT license
 metadata:
     skill-author: PJLab

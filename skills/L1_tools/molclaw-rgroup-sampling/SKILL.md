@@ -1,6 +1,6 @@
 ---
 name: molclaw-rgroup-sampling
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__libinvent_rgroup_sampling_by_scaffold`, `mcp__molclaw-scp__libinvent_rgroup_sampling_by_scaffold_name`. Generate new molecules sampling from the input scaffold."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__generate_rgroup_by_scaffold`, `mcp__molclaw-scp__generate_rgroup_by_scaffold_name`. Generate new molecules sampling from the input scaffold."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -12,27 +12,29 @@ metadata:
 
 Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
 
-The description of tool *libinvent_rgroup_sampling_by_scaffold*.
+The description of tool *generate_rgroup_by_scaffold*.
 
-```tex
-Generate new molecules sampling from the input scaffold.
-Args:
-    scaffold (str): Input scaffold SMILES string containing R-group position markers such as [*:1], [*:2], etc. e.g., 'c1ccc([*:1])cc1C(=O)N[*:2]'
-    n (int): Number of molecules for sampling
-    lipinski (bool): Required flag controlling Lipinski filtering (commonly True)
-    filter_preset (str): Required filter preset; options: ['none', 'minimal', 'default', 'strict'] (commonly 'default')
-Return:
-    status (str): success/error
-    msg (str): message
-    save_smiles_file (str): Path to the saved SMILES file
-    output_smiles_list (List[str]): List of generated SMILES strings
+```text
+在给定骨架上生成 R 基团装饰分子（LibInvent）。
+
+        Args:
+            scaffold: 含 R 基团标记的骨架 SMILES，如
+                "c1ccc([*:1])cc1C(=O)N[*:2]"。
+            n: 生成数量。
+            filter_preset: none/minimal/default/strict。
+            lipinski: 是否应用 Lipinski 过滤。
+            max_results: 响应中最多返回多少个 SMILES（0=全部）。
+
+        Returns:
+            统一 envelope；output_smiles_list（decorated_smiles）、
+            n_generated、save_smiles_file。
 ```
 
-How to use tool *libinvent_rgroup_sampling_by_scaffold* :
+How to use tool *generate_rgroup_by_scaffold* :
 
 ```python
 response = await client.session.call_tool(
-    "libinvent_rgroup_sampling_by_scaffold",
+    "generate_rgroup_by_scaffold",
     arguments={
         "scaffold": scaffold,
         "n": n,

@@ -1,6 +1,6 @@
 ---
 name: molclaw-smiles-valid-check
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__is_valid_smiles`. Check if the input molecule SMILES string is valid."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__validate_smiles`. Check if the input molecule SMILES string is valid."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -12,25 +12,23 @@ metadata:
 
 Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
 
-The description of tool *is_valid_smiles*.
+The description of tool *validate_smiles*.
 
-```tex
-Check if the input SMILES string is valid
-Args:
-    smiles_list (List[str]): List of input SMILES strings, (e.g., ["N[C@@H](Cc1ccc(O)cc1)C(=O)O", "CC(C)C1=CC=CC=C1"])
-Return:
-    status (str): success/partial_success/error
-    msg (str): message
-    valid_res (List[dict]): List of dict, each containing the keys 'smiles' and 'is_valid'. 
-        --smiles (str): A SMILES string of smiles_list
-        --is_valid (bool): Is the SMILES valid or not
+```text
+用 RDKit 校验 SMILES 列表是否可解析。
+
+        Args:
+            smiles_list: 待校验的 SMILES 列表。
+
+        Returns:
+            统一 envelope；valid_res 中每项包含 index/smiles/is_valid/reason。
 ```
 
-How to use tool *is_valid_smiles* :
+How to use tool *validate_smiles* :
 
 ```python
 response = await client.session.call_tool(
-    "is_valid_smiles",
+    "validate_smiles",
     arguments={
         "smiles_list": smiles_list
     }

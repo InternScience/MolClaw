@@ -1,6 +1,6 @@
 ---
 name: molclaw-chai1-predict
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__chai1_predict`. Predict protein structures with Chai-1 from sequence or FASTA input and return model scoring summaries."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__chai1_predict`. Predict protein structures with Chai-1 from sequence or FASTA input and return model scoring summaries."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -18,21 +18,22 @@ Use the exact tool name and parameter schema exposed by the current harness. Too
 
 The description of tool *chai1_predict*.
 
-```tex
-Predict protein structures with Chai-1 from sequence or FASTA input, run inference (unless dry-run), and return per-model scoring summaries for downstream selection.
+```text
+Predict protein structures with Chai-1 from sequences or FASTA, run inference (unless dry-run), and return per-model scoring summaries.
 Args:
-    mode (str): One of 'sequence', 'fasta', or 'info'; API also accepts 'predict' as an alias of 'sequence'.
-    seq (str|None): Comma-separated protein sequence(s) for sequence mode, e.g., "MKFL...,AIQR...".
-    name (str|None): Comma-separated chain names corresponding to `seq`; defaults to chain_1, chain_2, ... if omitted.
-    fasta_path (str|None): Path to an input FASTA file for fasta mode.
-    samples (int): Number of models/samples to generate, must be >= 1. Default: 5.
-    dry_run (bool): If True, only prepare inputs and write `input.fasta` without running Chai-1 inference.
+    mode (str): Prediction mode, options: ['sequence', 'fasta', 'info']. 'info' returns only metadata. (default: 'sequence')
+    seq (str|None): Comma-separated protein sequence(s) for 'sequence' mode, e.g., "MKT..." or "MKT...,GAVL..." for multi-chain (default: None)
+    name (str|None): Comma-separated chain names corresponding to `seq`, e.g., "ChainA,ChainB"; defaults to 'chain_1', 'chain_2'... if omitted (default: None)
+    fasta_path (str|None): Path to a FASTA file for 'fasta' mode; required when mode='fasta' (default: None)
+    samples (int): Number of models/samples to generate (must be >= 1) (default: 5)
+    dry_run (bool): If True, prepare inputs (write input.fasta) but do not run Chai-1 inference (default: False)
+    use_msa_server (bool): Send protein sequences to the external ColabFold MSA service during inference (default: False).
 Return:
-    status (str): 'success' or 'error'.
-    msg (str): Human-readable summary or error message.
-    output_dir (str|None): Run artifact directory path.
-    model_scores (List[dict]|None): Per-model summaries with keys 'model_idx', 'cif_path', 'scores', and 'score_path'.
-    best_model (dict|None): Top model summary with keys 'model_idx', 'aggregate_score', and 'cif_path'.
+    status (str): 'success' or 'error'
+    msg (str): Human-readable summary or error message
+    output_dir (str|None): Path to the run-specific artifact directory (created for both dry-run and actual runs)
+    model_scores (List[dict]|None): Per-model score summaries; each dict contains 'model_idx', 'cif_path', 'scores', and 'score_path'
+    best_model (dict|None): Summary of the top-ranked model with keys 'model_idx', 'aggregate_score', and 'cif_path'
 ```
 
 How to use tool *chai1_predict* :

@@ -34,7 +34,7 @@ No upstream dependency. SMILES input only.
 
 ### Step 1: Input Acquisition and Standardization
 
-Convert all inputs to a SMILES list. Compound names → `retrieve_smiles_by_compoundname`; direct SMILES → use directly; mixed → classify with `is_valid_smiles`.
+Convert all inputs to a SMILES list. Compound names → `fetch_smiles_by_compound_name`; direct SMILES → use directly; mixed → classify with `validate_smiles`.
 
 Validate and deduplicate.
 
@@ -52,24 +52,24 @@ These counts must come from the actual validation results. Record in `run_log.md
 **Tier 1 — Basic properties (ALWAYS execute).** This is the foundation for all downstream decisions.
 
 Call the following tool-level skills:
-- `calculate_mol_basic_info`: formula, MW, heavy atom count, bond count, formal charge
-- `calculate_mol_hydrophobicity`: LogP, molar refractivity
-- `calculate_mol_hbond`: HBD, HBA counts
-- `calculate_mol_drug_chemistry`: QED score, Lipinski violation count
-- `calculate_mol_structure_complexity`: rotatable bonds, ring count, aromatic ring count, Fsp³
+- `calc_molecule_descriptors` (group="basic"): formula, MW, heavy atom count, bond count, formal charge
+- `calc_molecule_descriptors` (group="hydrophobicity"): LogP, molar refractivity
+- `calc_molecule_descriptors` (group="hbond"): HBD, HBA counts
+- `calc_molecule_descriptors` (group="drug_chemistry"): QED score, Lipinski violation count
+- `calc_molecule_descriptors` (group="structure_complexity"): rotatable bonds, ring count, aromatic ring count, Fsp³
 
-**Mandatory consistency check (L3 Principle 9):** For each molecule, verify that the MW returned by `calculate_mol_basic_info` is consistent with the molecular formula. If MW and formula are inconsistent (e.g., C₁₄H₁₄O₃ cannot yield MW = 244.29), the SMILES was likely parsed incorrectly. Flag the molecule, re-validate the SMILES, and recompute. Do NOT silently accept inconsistent values.
+**Mandatory consistency check (L3 Principle 9):** For each molecule, verify that the MW returned by `calc_molecule_descriptors` (group="basic") is consistent with the molecular formula. If MW and formula are inconsistent (e.g., C₁₄H₁₄O₃ cannot yield MW = 244.29), the SMILES was likely parsed incorrectly. Flag the molecule, re-validate the SMILES, and recompute. Do NOT silently accept inconsistent values.
 
 **Tier 2 — Extended properties (execute when detailed analysis or fine-grained filtering is requested).**
-- `calculate_mol_topology`: TPSA, topological descriptors. TPSA < 60 Å² → likely BBB-penetrant; TPSA > 140 Å² → poor oral bioavailability.
-- `calculate_mol_charge`: Gasteiger charge statistics.
-- `calculate_mol_complexity`: molecular complexity, aromaticity ratio, asphericity.
+- `calc_molecule_descriptors` (group="topology"): TPSA, topological descriptors. TPSA < 60 Å² → likely BBB-penetrant; TPSA > 140 Å² → poor oral bioavailability.
+- `calc_molecule_descriptors` (group="charge"): Gasteiger charge statistics.
+- `calc_molecule_descriptors` (group="complexity"): molecular complexity, aromaticity ratio, asphericity.
 
 **Tier 3 — ADMET prediction (execute when drug evaluation, toxicity screening, or pharmacokinetic assessment is needed).**
 
-Call `pred_mol_admet`. This returns 90+ ADMET endpoints.
+Call `predict_admet`. This returns 90+ ADMET endpoints.
 
-**Computation-first declaration (L3 Principle 13):** ADMET predictions from `pred_mol_admet` are Level 1 direct tool computations. They are the authoritative source for ADMET data in this workflow. Do NOT substitute with literature IC50, EC50, or other experimental values unless the task explicitly asks for comparison with literature. When literature values are used for comparison, label them clearly: "⚠️ LITERATURE VALUE: ..." (see L3 Principle 13 protocol).
+**Computation-first declaration (L3 Principle 13):** ADMET predictions from `predict_admet` are Level 1 direct tool computations. They are the authoritative source for ADMET data in this workflow. Do NOT substitute with literature IC50, EC50, or other experimental values unless the task explicitly asks for comparison with literature. When literature values are used for comparison, label them clearly: "⚠️ LITERATURE VALUE: ..." (see L3 Principle 13 protocol).
 
 **Key ADMET indicators by priority:**
 
@@ -129,13 +129,13 @@ Final output: W₅ molecules
 
 ### Step 4: Similarity Analysis (optional)
 
-If a reference molecule (known active, lead compound) is provided, call `calculate_morgan_fingerprint_similarity` to compute Tanimoto similarity for all candidates against the reference.
+If a reference molecule (known active, lead compound) is provided, call `calc_morgan_similarity` to compute Tanimoto similarity for all candidates against the reference.
 
 ## Common Failures & Recovery
 
 | Failure | Likely cause | Recovery |
 |---------|-------------|----------|
-| `retrieve_smiles_by_compoundname` returns nothing | Name not in PubChem or ambiguous | Ask user for SMILES directly; try alternative name/synonym |
+| `fetch_smiles_by_compound_name` returns nothing | Name not in PubChem or ambiguous | Ask user for SMILES directly; try alternative name/synonym |
 | MW/formula inconsistency detected | SMILES parsing error, stereochemistry issue | Re-canonicalize SMILES; if still inconsistent, flag and exclude |
 | ADMET prediction returns NaN for some endpoints | Molecule outside training domain | Report the missing predictions; do not impute values; do NOT substitute with literature values unless explicitly labeled |
 

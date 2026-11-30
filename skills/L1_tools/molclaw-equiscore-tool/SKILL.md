@@ -1,6 +1,6 @@
 ---
 name: molclaw-equiscore-tool
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__equiscore_pipeline`, `mcp__molclaw-scp__equiscore_pocket`, `mcp__molclaw-scp__equiscore_screen`. Unified EquiScore skill for pocket extraction, pocket scoring, and end-to-end docking-to-score pipeline execution."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__equiscore_pipeline`, `mcp__molclaw-model__equiscore_pocket`, `mcp__molclaw-model__equiscore_screen`. Unified EquiScore skill for pocket extraction, pocket scoring, and end-to-end docking-to-score pipeline execution."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -26,23 +26,23 @@ Use the exact tool name and parameter schema exposed by the current harness. Too
 The description of tool *equiscore_pocket*.
 
 ```text
-Extract binding pockets from docking results and prepare split single-molecule SDFs for EquiScore screening.
+Extract binding pockets from docking results and prepare split SDFs for EquiScore.
 Args:
-    docking_result (str): Path to a docking-result SDF file.
-    receptor_pdb (str): Path to the receptor PDB file.
-    pocket_cutoff (float|None): Optional numeric cutoff for pocket detection.
-    dry_run (bool|None): If True, validate inputs and prepare outputs without executing EquiScore.
+    docking_result (str): Path to docking result directory or file used as input for pocket extraction (required)
+    receptor_pdb (str): Path to the receptor PDB file (required)
+    pocket_cutoff (float|None): Optional numeric cutoff for pocket detection (default: None)
+    dry_run (bool|None): If True, validate inputs and prepare outputs without executing EquiScore (default: False)
 Return:
-    status (str): 'success' or 'error'.
-    msg (str): Human-readable summary or error message.
-    command (str): The subcommand executed ('get_pocket').
-    run_dir (str|None): Run-specific directory under tool_result/equiscore_result.
-    single_sdf_dir (str|None): Path to directory containing split single-molecule SDFs.
-    pocket_dir (str|None): Path to the generated pocket folder.
-    split_sdf_count (int|None): Number of split SDF files created.
-    pocket_item_count (int|None): Number of pocket entries generated.
-    sample_single_sdfs (List[str]|None): Sample single-SDF filenames.
-    sample_pockets (List[str]|None): Sample pocket directory names.
+    status (str): 'success' or 'error'
+    msg (str): Human-readable summary or error message
+    command (str): The subcommand executed ('get_pocket')
+    run_dir (str|None): Run-specific directory under tool_result/equiscore_result
+    single_sdf_dir (str|None): Path to directory containing split single-molecule SDFs
+    pocket_dir (str|None): Path to the generated pocket folder
+    split_sdf_count (int|None): Number of split SDF files created
+    pocket_item_count (int|None): Number of pocket entries generated
+    sample_single_sdfs (List[str]|None): Sample single-SDF filenames
+    sample_pockets (List[str]|None): Sample pocket directory names
 ```
 
 How to use tool *equiscore_pocket* :
@@ -88,12 +88,12 @@ The description of tool *equiscore_screen*.
 Score a pocket library with EquiScore and return prediction CSV plus summary statistics.
 Args:
     pocket_dir (str): Path to a pocket directory produced by `equiscore_pocket`.
-    ngpu (int): Number of GPUs to use. Default: 1.
-    batch_size (int): Inference batch size. Default: 128.
-    num_workers (int): Number of worker processes for data loading. Default: 8.
+    ngpu (int): Number of GPUs to use (default 1).
+    batch_size (int): Inference batch size (default 128).
+    num_workers (int): Number of worker processes for data loading (default 8).
     weight_path (str|None): Optional path to model weights.
     multi_pose (bool): If True, score multiple poses per ligand.
-    pose_num (int): Number of poses to evaluate when `multi_pose` is True. Default: 1.
+    pose_num (int): Number of poses to evaluate when `multi_pose` is True (default 1).
     debug (bool): Enable debug mode.
     dry_run (bool|None): If True, validate inputs without running EquiScore.
 Return:
@@ -172,32 +172,32 @@ key_output = result["predictions_path"]
 The description of tool *equiscore_pipeline*.
 
 ```text
-Run one-click EquiScore workflow for pocket extraction and screening from docking output.
+Run one-click EquiScore workflow to extract pockets and score poses from docking output.
 Args:
-    docking_result (str): Path to a docking-result SDF file.
-    receptor_pdb (str): Path to receptor PDB file.
-    ngpu (int): Number of GPUs for the screening stage. Default: 1.
-    weight_path (str|None): Optional path to a custom EquiScore model checkpoint.
-    multi_pose (bool): Enable multi-pose scoring mode.
-    pose_num (int): Number of poses to evaluate when `multi_pose` is True. Default: 1.
-    dry_run (bool|None): Validate inputs and print command flow without launching EquiScore.
+    docking_result (str): Path to a docking-result SDF file containing ligand poses (required)
+    receptor_pdb (str): Path to receptor PDB file used for pocket definition (required)
+    ngpu (int): Number of GPUs to use for the screening stage (default: 1)
+    weight_path (str|None): Optional custom EquiScore model checkpoint path (default: None)
+    multi_pose (bool): Enable multi-pose scoring mode if True (default: False)
+    pose_num (int): Number of poses to evaluate when multi_pose is True (default: 1)
+    dry_run (bool|None): Validate inputs and print command flow without heavy execution (default: False)
 Return:
-    status (str): 'success' or 'error'.
-    msg (str): Human-readable summary or error message.
-    command (str): The subcommand executed ('pipeline').
-    run_dir (str|None): Run-specific directory under tool_result/equiscore_result.
-    work_dir (str|None): Pipeline working directory holding intermediate files.
-    single_sdf_dir (str|None): Directory containing the split single-molecule SDFs.
-    pocket_dir (str|None): Directory containing extracted pocket data.
-    predictions_path (str|None): Path to the final EquiScore prediction CSV.
-    split_sdf_count (int|None): Number of split SDF files produced.
-    pocket_item_count (int|None): Number of pocket entries generated during extraction.
-    prediction_count (int|None): Number of rows in the prediction CSV.
-    score_field (str|None): CSV column used as the score.
-    max_score (float|None): Maximum score.
-    min_score (float|None): Minimum score.
-    mean_score (float|None): Mean score.
-    median_score (float|None): Median score.
+    status (str): 'success' or 'error'
+    msg (str): Human-readable summary or error message
+    command (str): The subcommand executed ('pipeline')
+    run_dir (str|None): Run-specific directory under tool_result/equiscore_result
+    work_dir (str|None): Pipeline working directory containing intermediate data
+    single_sdf_dir (str|None): Directory containing split SDF files generated during pocket extraction
+    pocket_dir (str|None): Directory containing extracted pocket PDB data
+    predictions_path (str|None): Path to the final EquiScore prediction CSV file
+    split_sdf_count (int|None): Count of split SDF files generated
+    pocket_item_count (int|None): Count of pocket data entries extracted
+    prediction_count (int|None): Number of prediction rows in the output CSV
+    score_field (str|None): CSV column name used as the score
+    max_score (float|None): Maximum EquiScore observed
+    min_score (float|None): Minimum EquiScore observed
+    mean_score (float|None): Mean EquiScore across all predictions
+    median_score (float|None): Median EquiScore across all predictions
 ```
 
 How to use tool *equiscore_pipeline* :

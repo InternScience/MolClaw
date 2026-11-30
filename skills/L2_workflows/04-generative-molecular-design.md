@@ -45,18 +45,18 @@ No hard dependency. Commonly combined with: Skill 3 (property filtering of gener
 
 | User input | Recommended mode | Tool |
 |-----------|-----------------|------|
-| No starting molecule, needs a library | **Mode A: De novo** | `reinvent_denovo_sampling` |
-| Has a starting molecule, wants variants | **Mode B: Mol-to-mol** | `reinvent_mol2mol_sampling` (call sequentially for multiple seeds) |
-| Has a core scaffold with marked R-groups `[*:1]` | **Mode C: R-group sampling** | `libinvent_rgroup_sampling_by_scaffold` or `libinvent_rgroup_sampling_by_scaffold_name` (12 predefined scaffolds) |
-| Has two fragment warheads, needs a linker | **Mode D: Linker** | `linkinvent_linker_sampling_by_warheads` or `linkinvent_linker_sampling_by_warhead_pair_name` (9 predefined pairs) |
-| Needs peptide sequences | **Mode E: Peptide** | `pepinvent_peptide_sampling_by_peptide`, `pepinvent_peptide_sampling_by_template` (10 templates), or `get_pepinvent_info` (query options) |
-| Has a starting molecule + explicit property targets (QED, MW, LogP, TPSA ranges) | **Mode F: Mol-to-mol + property filtering** | `reinvent_mol2mol_sampling` → filter with `calculate_mol_drug_chemistry` and `pred_mol_admet` |
+| No starting molecule, needs a library | **Mode A: De novo** | `generate_molecules_denovo` |
+| Has a starting molecule, wants variants | **Mode B: Mol-to-mol** | `optimize_molecule_mol2mol` (call sequentially for multiple seeds) |
+| Has a core scaffold with marked R-groups `[*:1]` | **Mode C: R-group sampling** | `generate_rgroup_by_scaffold` or `generate_rgroup_by_scaffold_name` (12 predefined scaffolds) |
+| Has two fragment warheads, needs a linker | **Mode D: Linker** | `generate_linker_by_warheads` or `generate_linker_by_warhead_pair_name` (9 predefined pairs) |
+| Needs peptide sequences | **Mode E: Peptide** | `generate_peptide_by_peptide`, `generate_peptide_by_template` (10 templates), or `get_pepinvent_info` (query options) |
+| Has a starting molecule + explicit property targets (QED, MW, LogP, TPSA ranges) | **Mode F: Mol-to-mol + property filtering** | `optimize_molecule_mol2mol` → filter with `calc_molecule_descriptors` (group="drug_chemistry") and `predict_admet` |
 
 ### Mode F: Property-Targeted Generation via Sampling + Filtering
 
 When the user has explicit property targets but no RL optimization tool is available, the recommended approach is:
-1. Generate a large set of candidates using `reinvent_mol2mol_sampling` with `n=50-100` and appropriate `prior_type`
-2. Filter candidates using `calculate_mol_drug_chemistry` (QED, Lipinski) and `pred_mol_admet` for property compliance
+1. Generate a large set of candidates using `optimize_molecule_mol2mol` with `n=50-100` and appropriate `prior_type`
+2. Filter candidates using `calc_molecule_descriptors` (group="drug_chemistry") (QED, Lipinski) and `predict_admet` for property compliance
 3. Rank and select the best candidates meeting all constraints
 
 ### Mode B: `prior_type` Selection Guide
@@ -102,7 +102,7 @@ Default when user has no preference: `similarity` with `min_similarity=0.6`.
 
 Regardless of mode, all generated molecules pass through this pipeline:
 
-1. **Validate:** `is_valid_smiles` on each output. Record invalid count.
+1. **Validate:** `validate_smiles` on each output. Record invalid count.
 
 2. **⚠ COUNT GATE — Verify Actual Generation Count (L3 Principle 11 — CRITICAL):**
 
@@ -129,7 +129,7 @@ Regardless of mode, all generated molecules pass through this pipeline:
    - Output file: round01_generated_mols_raw.json
    - Verification command: python3 -c "import json; print(len(json.load(open('round01_generated_mols_raw.json'))))"
    - Actual count: 37 molecules
-   - Valid after is_valid_smiles: 33 molecules
+   - Valid after validate_smiles: 33 molecules
    - Discrepancy: Requested 50, got 37 raw (74%), 33 valid (66%)
    ```
 
@@ -158,7 +158,7 @@ Regardless of mode, all generated molecules pass through this pipeline:
 
    **⚠ COUNT GATE after scaffold check:** Count molecules passing both validity AND scaffold checks.
 
-4. **Deduplicate:** String-level dedup. For strict dedup, compare canonical SMILES via `calculate_mol_basic_info`.
+4. **Deduplicate:** String-level dedup. For strict dedup, compare canonical SMILES via `calc_molecule_descriptors` (group="basic").
 
    **⚠ COUNT GATE after dedup:** Count unique molecules. Record: "Before dedup: 33 → After dedup: 28 unique molecules."
 
@@ -170,7 +170,7 @@ Regardless of mode, all generated molecules pass through this pipeline:
 
    **⚠ COUNT GATE after filtering:** Record count that passed Skill 3 filters (from Skill 3's verified output).
 
-5. **Diversity check:** Compute pairwise similarity for a random sample (10–20 molecules) using `calculate_morgan_fingerprint_similarity`. If median Tanimoto > 0.85, diversity is too low — adjust parameters (lower `min_similarity`, switch `prior_type`, increase temperature) and regenerate.
+5. **Diversity check:** Compute pairwise similarity for a random sample (10–20 molecules) using `calc_morgan_similarity`. If median Tanimoto > 0.85, diversity is too low — adjust parameters (lower `min_similarity`, switch `prior_type`, increase temperature) and regenerate.
 
 6. **Relationship to starting molecule (Mode B/C):** Compute similarity of each generated molecule to the starting molecule. Group into: high similarity (>0.7), moderate (0.4–0.7), low (<0.4).
 
@@ -254,11 +254,11 @@ Final report must include an **optimization trajectory table** showing how the b
 | Very few valid molecules generated (<10% of n) | `filter_preset` too strict; starting molecule too complex | Lower filter to `minimal`; simplify starting molecule; increase n |
 | All generated molecules extremely similar (Tanimoto >0.9) | `min_similarity` too high; `sampling_temp` too low | Lower similarity constraint; try different `prior_type` |
 | No improvement across 2 rounds | Wrong chemical space region; wrong mode | Switch mode (e.g., from mol2mol to R-group); try a different starting molecule; increase sampling count and apply stricter filtering |
-| Mode C scaffold parsing fails | SMILES attachment point notation `[*:1]` incorrect | Verify scaffold SMILES; try `libinvent_rgroup_sampling_by_scaffold_name` with a built-in scaffold |
+| Mode C scaffold parsing fails | SMILES attachment point notation `[*:1]` incorrect | Verify scaffold SMILES; try `generate_rgroup_by_scaffold_name` with a built-in scaffold |
 | Reported count doesn't match file | Memory-based counting instead of file-based | **Re-open the output file, re-count programmatically, correct the report** |
-| Property targets not met after filtering | Sampling generates random molecules, post-filtering is lossy | Use Mode F: increase `n` in `reinvent_mol2mol_sampling` (e.g., n=100-200) to get more candidates for filtering |
-| Multiple seeds need derivatives simultaneously | Sequential mol2mol calls are slow | Call `reinvent_mol2mol_sampling` sequentially for each seed molecule |
-| User says a scaffold name (e.g., "pyrimidine") without providing SMILES | User expects predefined scaffold support | Use `libinvent_rgroup_sampling_by_scaffold_name` or `linkinvent_linker_sampling_by_warhead_pair_name` |
+| Property targets not met after filtering | Sampling generates random molecules, post-filtering is lossy | Use Mode F: increase `n` in `optimize_molecule_mol2mol` (e.g., n=100-200) to get more candidates for filtering |
+| Multiple seeds need derivatives simultaneously | Sequential mol2mol calls are slow | Call `optimize_molecule_mol2mol` sequentially for each seed molecule |
+| User says a scaffold name (e.g., "pyrimidine") without providing SMILES | User expects predefined scaffold support | Use `generate_rgroup_by_scaffold_name` or `generate_linker_by_warhead_pair_name` |
 | Need to know available peptide templates | Agent unsure which templates exist | Call `get_pepinvent_info('templates')` before peptide generation |
 
 ## Quality Gates (Active Checkpoints)

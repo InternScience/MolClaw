@@ -1,6 +1,6 @@
 ---
 name: molclaw-mol-similarity
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__calculate_common_fragments`, `mcp__molclaw-scp__calculate_morgan_fingerprint_similarity`. Calculate both Tanimoto similarities and the count of shared structural fragments between a target molecule and a list of candidate molecules via Morgan fingerprints."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__calc_common_fragments`, `mcp__molclaw-scp__calc_morgan_similarity`. Calculate both Tanimoto similarities and the count of shared structural fragments between a target molecule and a list of candidate molecules via Morgan fingerprints."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -12,64 +12,62 @@ metadata:
 
 Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
 
-**Scene 1**: Compute the Tanimoto similarities between a target molecule and a list of candidate molecules using Morgan fingerprints. Need to use the tool *calculate_morgan_fingerprint_similarity*.
+**Scene 1**: Compute the Tanimoto similarities between a target molecule and a list of candidate molecules using Morgan fingerprints. Need to use the tool *calc_morgan_similarity*.
 
-The description of tool *calculate_morgan_fingerprint_similarity*.
+The description of tool *calc_morgan_similarity*.
 
-```tex
-Compute the Tanimoto similarities between a target molecule and a list of candidate molecules using Morgan fingerprints.
-Args:
-    target_smiles (str): SMILES string of the target molecule
-    candidate_smiles_list (List[str]): List of candidate molecule SMILES strings
-    radius (int): Required Morgan fingerprint radius (commonly 2)
-    nBits (int): Required Morgan fingerprint vector bit count (commonly 2048)
-Return:
-    status (str): success/error
-    msg (str): message
-    similarities (List[dict]): List of dict, each containing the keys 'smiles' and 'score'.
-        --smiles (str): A SMILES string of candidate_smiles_list
-        --score (float): Similarity value between the candidate SMILES and the target SMILES
+```text
+计算目标分子与候选分子的 Morgan 指纹 Tanimoto 相似度。
+
+        Args:
+            target_smiles: 目标分子 SMILES。
+            candidate_smiles_list: 候选分子 SMILES 列表。
+            radius: Morgan 指纹半径，默认 2。
+            n_bits: 指纹长度，默认 2048。
+
+        Returns:
+            统一 envelope；similarities 为 [{smiles, score}]（score 0–1），
+            invalid_smiles 列出无法解析的候选。
 ```
 
-How to use tool *calculate_morgan_fingerprint_similarity* :
+How to use tool *calc_morgan_similarity* :
 
 ```python
 response = await client.session.call_tool(
-    "calculate_morgan_fingerprint_similarity",
+    "calc_morgan_similarity",
     arguments={
         "target_smiles": target_smiles,
         "candidate_smiles_list": candidate_smiles_list,
         "radius": radius,
-        "nBits": nBits
+        "n_bits": n_bits
     }
 )
 result = client.parse_result(response)
 similarities = result["similarities"]
 ```
 
-**Scene 2**: Compute the count of shared structural fragments between a target molecule and a list of candidate molecules using Morgan fingerprints. Need to use the tool *calculate_common_fragments*.
+**Scene 2**: Compute the count of shared structural fragments between a target molecule and a list of candidate molecules using Morgan fingerprints. Need to use the tool *calc_common_fragments*.
 
-The description of tool *calculate_common_fragments*.
+The description of tool *calc_common_fragments*.
 
-```tex
-Compute the count of shared structural fragments between a target molecule and a list of candidate molecules using Morgan fingerprints.
-Args:
-    target_smiles (str): SMILES string of the target molecule
-    candidate_smiles_list (List[str]): List of candidate molecule SMILES strings
-    radius (int): Required Morgan fingerprint radius (commonly 2)
-Return:
-    status (str): success/error
-    msg (str): message
-    fragments_info (List[dict]): List of dict, each containing the keys 'smiles' and 'common_fragment_count'.
-        --smiles (str): A SMILES string of candidate_smiles_list
-        --common_fragment_count (float): Number of structural fragments shared between the candidate SMILES and the target SMILES
+```text
+计算目标分子与候选分子的共同 Morgan 片段数量。
+
+        Args:
+            target_smiles: 目标分子 SMILES。
+            candidate_smiles_list: 候选分子 SMILES 列表。
+            radius: Morgan 指纹半径，默认 2。
+
+        Returns:
+            统一 envelope；fragments_info 为
+            [{smiles, common_fragment_count}]。
 ```
 
-How to use tool *calculate_common_fragments* :
+How to use tool *calc_common_fragments* :
 
 ```python
 response = await client.session.call_tool(
-    "calculate_common_fragments",
+    "calc_common_fragments",
     arguments={
         "target_smiles": target_smiles,
         "candidate_smiles_list": candidate_smiles_list,

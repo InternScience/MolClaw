@@ -1,6 +1,6 @@
 ---
 name: molclaw-hdock-tool
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__hdock_tool`. Run HDOCKlite docking for protein complexes and return run directories with ranked models."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__hdock_tool`. Run HDOCKlite docking for protein complexes and return run directories with ranked models."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -19,30 +19,31 @@ Use the exact tool name and parameter schema exposed by the current harness. Too
 
 The description of tool *hdock_tool*.
 
-```tex
-Run HDOCKlite protein-protein/protein-peptide docking and return the unique run directory, key files, and summary metrics for structure-based screening workflows. Inputs must be non-degenerate PDB coordinate files; SDF/PDBQT inputs are rejected before HDOCK is launched. The server chooses the output directory and may remap the partner chain in its internal copy to avoid receptor/partner chain collisions.
+```text
+Run protein-protein/protein-peptide docking with HDOCK from PDB inputs.
+Both inputs must be parseable, non-degenerate PDB structures; SDF and PDBQT are rejected. The server selects the output directory and assigns non-conflicting partner chain IDs in its internal copy. For peptide complexes, pass the returned best model and partner_chains to interaction_visualizer(mode='peptide'); analyze_protein_ligand_interactions is for HETATM small molecules, not peptide ATOM records.
 Args:
-    receptor (str): Receptor PDB file path.
-    ligand (str): Ligand or partner PDB file path.
-    nmax (int): Number of docking models to generate (default 100).
-    no_complex (bool): Disable complex structure generation (default False).
-    angle (int): Rotation sampling interval in degrees (default 15).
-    rsite (str|None): Optional receptor binding-site residue file.
-    lsite (str|None): Optional ligand binding-site residue file.
+    receptor (str): Receptor PDB file path (required)
+    ligand (str): Ligand/partner PDB file path for docking (required)
+    nmax (int): Number of docking models to generate (default: 100)
+    no_complex (bool): Whether to disable complex structure generation in createpl (default: False)
+    angle (int): Rotation sampling angle interval used by HDOCK in degrees (default: 15)
+    rsite (str|None): Optional receptor binding-site residue file path for template-based docking (default: None)
+    lsite (str|None): Optional ligand binding-site residue file path for template-based docking (default: None)
 Return:
-    status (str): success, partial_success, or error execution status.
-    msg (str): Human-readable execution summary.
-    output_dir (str): Unique run directory under tool_result/hdock_tool_result.
-    receptor (str): Resolved receptor input path.
-    ligand (str): Resolved ligand input path.
-    nmax (int): Effective model count upper bound used.
-    no_complex (bool): Effective no-complex flag used.
-    angle (int): Effective angle parameter used.
-    rsite (str|None): Effective receptor site file used.
-    lsite (str|None): Effective ligand site file used.
-    output_files (dict): Key generated file paths such as Hdock.out, topN.pdb, and best models.
-    partner_chains (List[str]): Partner chain IDs present in generated complex models. For protein-peptide complexes, pass output_files["best_model_pdb"] and partner_chains[0] to interaction_visualizer(mode="peptide").
-    metrics (dict): Summary metrics including generated model count and best docking score when available.
+    status (str): 'success', 'error', or 'partial_success' execution status
+    msg (str): Human-readable execution summary or error message
+    output_dir (str): Unique run directory under tool_result/hdock_tool_result
+    receptor (str): Resolved absolute receptor PDB input path
+    ligand (str): Resolved absolute ligand/partner PDB input path
+    nmax (int): Effective model count upper bound used in this run
+    no_complex (bool): Effective no-complex flag used in this run
+    angle (int): Effective rotation sampling angle parameter used in this run
+    rsite (str|None): Effective receptor binding-site file path used in this run
+    lsite (str|None): Effective ligand binding-site file path used in this run
+    output_files (dict): Key generated file paths including 'hdock_out', 'top_models_pdb', 'best_model_pdb' when available
+    partner_chains (List[str]): Partner chain IDs present in generated HDOCK models
+    metrics (dict): Summary metrics including 'model_count', 'best_docking_score', 'top10_avg_score' when available
 ```
 
 #### Scoring Interpretation (HDOCK)

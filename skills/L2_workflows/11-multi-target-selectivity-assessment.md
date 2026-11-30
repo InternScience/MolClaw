@@ -83,7 +83,7 @@ If homologous targets map to different UniProt IDs (e.g., CDK2 = P24941, CDK4 = 
 
 ### Step 2: Independent Pocket Detection Per Target
 
-For each target, run both `fpocket_toolkit` and `pred_pocket_prank` (L3 Principle 3).
+For each target, run both `detect_pockets_fpocket` and `pred_pocket_prank` (L3 Principle 3).
 
 Verify that pocket residues in each target map to the same alignment positions.
 
@@ -104,7 +104,7 @@ for target in targets:
     for molecule in molecules:
         # Download pose PDBQT
         local_path = f"step{N}_{molecule_id}_{target_name}_pose.pdbqt"
-        # ... server_file_to_base64 → local save → verify size > 0
+        # ... download_file_from_server → local save → verify size > 0
 ```
 
 **⚠ COUNT GATE (L3 Principle 11):** After cross-docking, verify the complete docking matrix:

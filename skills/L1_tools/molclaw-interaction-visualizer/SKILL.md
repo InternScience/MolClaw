@@ -1,6 +1,6 @@
 ---
 name: molclaw-interaction-visualizer
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__interaction_visualizer`. **PRIMARY tool for all single-structure interaction analysis.** MCP-exposed protein–ligand / peptide / protein–protein interaction analysis and Schrödinger-style multi-dimensional visualization. Pure Python/NumPy engine covering 9 interaction types with 2D diagram, 3D PyMOL rendering, residue bar, interface heatmap, interface network, and decision-ready CSV/JSON export. Always use this tool first; fall back…"
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__interaction_visualizer`. **PRIMARY tool for all single-structure interaction analysis.** MCP-exposed protein–ligand / peptide / protein–protein interaction analysis and Schrödinger-style multi-dimensional visualization. Pure Python/NumPy engine covering 9 interaction types with 2D diagram, 3D PyMOL rendering, residue bar, interface heatmap, interface network, and decision-ready CSV/JSON export. Always use this tool first; fall back…"
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -342,7 +342,6 @@ These are qualitative drug-chemist-style labels. They are NOT quantitative bindi
 | `molclaw-boltz2-affinity` | Complex CIF + binding probability | `--complex` (convert CIF→PDB if needed) |
 | `molclaw-esmfold` | Predicted protein structure | `--receptor` |
 | `molclaw-proteinmpnn-tool` | Designed sequence + structure | `--complex` (protein mode) |
-| `molclaw-evobind-tool` | Peptide binder + complex | `--complex` (peptide mode) |
 | `molclaw-hdock-tool` | Protein-protein or protein-peptide docked complex | `--complex` with protein mode for protein-protein, or peptide mode with `partner_chain` from `hdock_tool.partner_chains` for protein-peptide |
 | `molclaw-extract-chains` | Individual chain PDB files | `--receptor` / `--partner_pdb` |
 | `molclaw-compound-retrieve` | Ligand SMILES | `--smiles` |

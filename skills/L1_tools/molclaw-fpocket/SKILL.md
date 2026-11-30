@@ -1,6 +1,6 @@
 ---
 name: molclaw-fpocket
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__fpocket_toolkit`. Use fpocket to detect binding pockets and output their detailed properties for the input protein. This offers a more concise approach to pocket identification."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__detect_pockets_fpocket`. Use fpocket to detect binding pockets and output their detailed properties for the input protein. This offers a more concise approach to pocket identification."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -12,32 +12,37 @@ metadata:
 
 Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
 
-The description of tool *fpocket_toolkit*.
+The description of tool *detect_pockets_fpocket*.
 
-```tex
-Detect binding pockets in a protein structure using fpocket_toolkit.
-Args:
-    pdb_file (str): Input PDB/mmCIF file path to scan for pockets (required)
-    top_n (int): Limit returned pockets to the top N by druggability score; 0 means return all (default: 0)
-    min_druggability (float | None): Filter out pockets below this druggability threshold (0.0~1.0); None means no filter (default: None)
-    verbose (bool): Request verbose descriptor parsing during the run for detailed logging (default: False)
-Return:
-    status (str): 'success' or 'error'
-    msg (str): Human-readable narrative about the run
-    run_dir (str): Absolute directory storing this run's results
-    output_dir (str): Path where fpocket preserved its raw outputs
-    pockets (List[Dict[str, Any]]): Parsed pocket descriptors, including scores, centers, and residue contacts
-    pocket_count (int): Number of pockets returned after filtering
-    output_files (Dict[str, str]): Preserved fpocket output files such as info, pymol scripts, etc.
-    exported (Dict[str, str] | None): Export metadata when export_path is provided
-    files (Dict[str, str]): All files created under the run_dir
+```text
+用 fpocket 检测蛋白质口袋，并计算对接盒子参数。
+
+        输入会先复制到隔离临时目录运行，不会在输入文件旁留下 `_out` 目录。
+        keep_output=True 时把完整结果复制到 workspace/fpocket。
+
+        Args:
+            pdb_file: 输入 PDB/CIF 路径。
+            top_n: 只返回评分最高的前 N 个口袋（0=全部）。
+            min_score: 最低 fpocket Score 过滤。
+            min_druggability: 最低 Druggability Score 过滤。
+            calc_box: 是否根据口袋原子计算对接盒子 center/size。
+            parse_vert: 是否解析 alpha sphere 的 pqr 文件。
+            keep_output: 是否保留 fpocket 原始输出目录。
+            output_dir: keep_output 时的目标目录；相对路径放到 workspace 下。
+            fpocket_args: 额外 fpocket 命令行参数（如 ["-m","3.0","-i","10"]）。
+            timeout: 子进程超时秒数，默认 MOLCLAW_FPOCKET_TIMEOUT=600。
+            overwrite: output_dir 非空时是否允许覆盖写入。
+
+        Returns:
+            统一 envelope；pockets 每项含 score、druggability_score、volume、
+            center_x/y/z、size_x/y/z、residues 等；output_files 为原始输出。
 ```
 
-How to use tool *fpocket_toolkit* :
+How to use tool *detect_pockets_fpocket* :
 
 ```python
 response = await client.session.call_tool(
-    "fpocket_toolkit",
+    "detect_pockets_fpocket",
     arguments={
         "pdb_file": pdb_file,
         "top_n": top_n

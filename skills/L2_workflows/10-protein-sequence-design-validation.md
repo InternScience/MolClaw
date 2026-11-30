@@ -183,7 +183,7 @@ foldx_repaired_pdb = repair_result["output_dir"] + "/" + [
 ][0]
 ```
 
-**Download the FoldX-repaired PDB via `server_file_to_base64` — Category A output.** This file is the ONLY acceptable input for subsequent FoldX modes.
+**Download the FoldX-repaired PDB via `download_file_from_server` — Category A output.** This file is the ONLY acceptable input for subsequent FoldX modes.
 
 ### Step B2: Mutation Effect Assessment
 
@@ -192,7 +192,7 @@ foldx_repaired_pdb = repair_result["output_dir"] + "/" + [
 When the user provides specific mutations to evaluate:
 
 1. Write mutation list file in FoldX format. Each line: `OrigAA(1-letter) + ChainID + ResNum + NewAA;`. Example: `LA42G;` (chain A, position 42, Leu→Gly). **Residue numbering (L3 Principle 17):** use PDB file numbering, not UniProt.
-2. Base64-encode the mutant file and upload it with the deployed `base64_to_server_file` tool; use the returned server path as `mutant_file`.
+2. Base64-encode the mutant file and upload it with the deployed `upload_file_to_server` tool; use the returned server path as `mutant_file`.
 3. Call FoldX BuildModel:
 
 ```python
@@ -249,20 +249,20 @@ Proceed to Multi-Layer Validation (below) for structural confirmation of top can
 
 ### Layer 1: Self-Consistency Check
 
-For each candidate sequence, predict its structure with `pred_protein_structure_esmfold` (single chain) or `chai1_predict` (multi-chain).
+For each candidate sequence, predict its structure with `predict_protein_structure_esmfold` (single chain) or `chai1_predict` (multi-chain).
 
 ### Mandatory Structure Download (L3 Principle 14 — CRITICAL)
 
 **Download the predicted structure for EVERY designed candidate:**
 ```python
 response = await client.session.call_tool(
-    "server_file_to_base64",
+    "download_file_from_server",
     arguments={"file_path": esmfold_result["output_structure"]}
 )
 # Save as roundNN_candidate_MM_esmfold.pdb
 ```
 
-**pLDDT assessment** via `calculate_pdb_quality_metrics`:
+**pLDDT assessment** via `calc_pdb_quality_metrics`:
 - \> 85: excellent
 - 75–85: good
 - 65–75: moderate — proceed with caution
@@ -272,7 +272,7 @@ response = await client.session.call_tool(
 
 ### Layer 2: Sequence Property Assessment
 
-Call `calculate_protein_sequence_properties`. Compare designed vs. wild-type.
+Call `calc_protein_sequence_properties`. Compare designed vs. wild-type.
 
 ### Layer 3: Sequence Recovery and Mutation Analysis
 

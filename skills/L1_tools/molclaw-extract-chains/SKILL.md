@@ -1,6 +1,6 @@
 ---
 name: molclaw-extract-chains
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__extract_and_save_chains`, `mcp__molclaw-scp__extract_pdb_chains`. Extract protein sequence of each chain from the protein structure file (pdb format)."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__list_pdb_chains`, `mcp__molclaw-scp__extract_pdb_chains`. Extract protein sequence of each chain from the protein structure file (pdb format)."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -12,7 +12,7 @@ metadata:
 
 Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
 
-Use tool *extract_pdb_chains* to extract protein chains from the repaired pdb file
+Use tool *list_pdb_chains* to extract protein chains from the repaired pdb file
 
 Tool description:
 
@@ -32,7 +32,7 @@ Tool usage:
 
 ```python
 response = await client.session.call_tool(
-    "extract_pdb_chains",
+    "list_pdb_chains",
     arguments={
         "pdb_file_path": fixed_pdb_path
     }
@@ -40,3 +40,5 @@ response = await client.session.call_tool(
 result = client.parse_result(response)
 protein_chains = result['chains']
 ```
+
+To save selected chains, call `extract_pdb_chains` with `pdb_file_path` and `chain_ids`. The result contains the saved PDB path in `out_file`.

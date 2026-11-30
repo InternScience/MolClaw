@@ -191,7 +191,7 @@ When candidates share a common scaffold, combine interaction-visualizer CSV data
 
 **Computation-first rule (L3 Principle 13):** SAR insights must be grounded in tool-computed data (interaction-visualizer CSV/JSON, ProLIF fingerprints, computed property differences, docking score variations). Do NOT generate SAR conclusions from LLM knowledge about drug-target interactions. CORRECT: "Replacing the methyl at C3 with fluoro improved docking by 0.8 kcal/mol; interaction visualizer shows a new halogen bond with Thr790 (UniProt, rec_resid_mapped) = Thr122 (Boltz-2, rec_resid_pdb)." WRONG: "Fluorine substitution typically improves binding to kinase hinge regions" (this is LLM knowledge, not a tool-computed observation about THIS specific case).
 
-**Similarity clustering:** Use `calculate_morgan_fingerprint_similarity`. Group molecules with Tanimoto > 0.80 into the same scaffold series.
+**Similarity clustering:** Use `calc_morgan_similarity`. Group molecules with Tanimoto > 0.80 into the same scaffold series.
 
 **Fingerprint differential analysis within a series:** Compare interaction profiles (from interaction-visualizer `residue_summary.csv` or ProLIF fingerprints) and docking scores among series members. Identify "what structural change led to what binding change."
 

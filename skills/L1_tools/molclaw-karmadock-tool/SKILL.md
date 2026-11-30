@@ -1,6 +1,6 @@
 ---
 name: molclaw-karmadock-tool
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__karmadock_tool`. Run KarmaDock graph generation and virtual screening to produce ranked ligand poses and summary metrics."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__karmadock_tool`. Run KarmaDock graph generation and virtual screening to produce ranked ligand poses and summary metrics."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -18,34 +18,30 @@ Use the exact tool name and parameter schema exposed by the current harness. Too
 
 The description of tool *karmadock_tool*.
 
-```tex
-Performs protein-ligand virtual screening with KarmaDock for batch ranking and optional pose export workflows.
+```text
+Performs protein-ligand virtual screening with KarmaDock for ranking ligands and optionally exporting docked poses.
+The crystal ligand must contain co-crystal coordinates aligned with the protein; independently generated coordinates are invalid. The server selects the output directory.
 Args:
-    ligand_smi (str): Ligand SMILES input file path, required.
-    protein_file (str): Protein PDB file path, required.
-    crystal_ligand_file (str): Crystal ligand MOL2 file for pocket localization, required.
-    score_threshold (float): Score threshold used for pose export mask, default 70.0.
-    batch_size (int): Inference batch size, default 64.
-    random_seed (int): Random seed for reproducibility, default 2020.
-    dry_run (bool): Validate inputs and create tracked output directory without execution, default False.
+    ligand_smi (str): Path to the ligand SMILES list file (required)
+    protein_file (str): Path to the target protein PDB file (required)
+    crystal_ligand_file (str): Path to the crystal ligand MOL2 file used to locate the binding pocket (required)
+    score_threshold (float): Score cutoff used during pose post-processing (default: 50.0)
+    batch_size (int): Inference batch size for model execution (default: 64)
+    random_seed (int): Random seed for reproducibility (default: 2020)
+    dry_run (bool): Create tracked output directory and validate parameters without executing model inference (default: False)
 Return:
-    status (str): success, partial_success, or error execution status.
-    msg (str): Human-readable execution summary.
-    output_dir (str): Run-specific directory under tool_result/karmadock_tool_result.
-    ligand_smi (str): Resolved ligand SMILES file absolute path.
-    protein_file (str): Resolved protein PDB file absolute path.
-    crystal_ligand_file (str): Resolved crystal ligand MOL2 absolute path.
-    score_threshold (float): Effective score threshold used in this run.
-    batch_size (int): Effective batch size used.
-    random_seed (int): Effective random seed used.
-    out_init (bool): Always True in wrapper.
-    out_uncorrected (bool): Always True in wrapper.
-    out_corrected (bool): Always True in wrapper.
-    dry_run (bool): Effective dry-run flag.
-    return_code (int | None): Delegated process return code.
-    pose_export_hint (str | None): Diagnostic message when SDF export is requested but missing.
-    key_files (dict): Key output files including score_csv and pose_sdf_files.
-    metrics (dict): Summary metrics including num_ligands_scored and karma score extrema.
+    status (str): 'success', 'error', or 'partial_success'
+    msg (str): Human-readable run summary or error message
+    output_dir (str|None): Unique run directory under tool_result/karmadock_tool_result
+    ligand_smi (str): Resolved absolute path of the input ligand SMILES file
+    protein_file (str): Resolved absolute path of the input protein PDB file
+    crystal_ligand_file (str): Resolved absolute path of the input crystal ligand MOL2 file
+    score_threshold (float): Effective score threshold used by the wrapper
+    batch_size (int): Effective batch size used by the wrapper
+    random_seed (int): Effective random seed used by the wrapper
+    dry_run (bool): Effective dry_run flag used by the wrapper
+    key_files (dict): Generated key output files relative to output_dir (e.g., 'score_csv', 'pose_sdf_files')
+    metrics (dict): Aggregated screening metrics parsed from score.csv (e.g., 'num_ligands_scored', 'best_karma_score')
 ```
 
 #### Scoring Interpretation (KarmaDock)

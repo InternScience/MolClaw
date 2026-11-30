@@ -68,7 +68,7 @@ Use this skill when:
 - Use skill `molclaw-equiscore-docking` workflow directly to obtain EquiScore ranking for the same candidate set.
 - Do not re-implement its internal docking-input construction or conversion details in this skill.
 - Prefer full-set rescoring in complete-ranking mode; keep output aligned by molecule ID/SMILES.
-- If EquiScore tool returns `prediction_count > 0` (and/or summary stats like max/min/mean/median), treat rescoring as successful; if `predictions_path` is not directly readable, fetch it via `molclaw-file-transfer` (`server_file_to_base64`) and continue.
+- If EquiScore tool returns `prediction_count > 0` (and/or summary stats like max/min/mean/median), treat rescoring as successful; if `predictions_path` is not directly readable, fetch it via `molclaw-file-transfer` (`download_file_from_server`) and continue.
 
 ### Stage 5. Consensus Ranking
 Do not directly add raw QuickVina and EquiScore scores.

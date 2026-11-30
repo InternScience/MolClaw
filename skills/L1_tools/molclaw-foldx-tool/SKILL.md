@@ -1,6 +1,6 @@
 ---
 name: molclaw-foldx-tool
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__foldx_tool`. FoldX protein stability and mutation analysis tool. Supports 8 modes: structure repair (RepairPDB), stability calculation (Stability), mutation ΔΔG (BuildModel), complex interface energy (AnalyseComplex), alanine scanning (AlaScan), position scanning (PositionScan), PSSM generation (Pssm), and per-residue energy decomposition (SequenceDetail). Covers fast empirical force-field evaluation between geometric analysis…"
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__foldx_tool`. FoldX protein stability and mutation analysis tool. Supports 8 modes: structure repair (RepairPDB), stability calculation (Stability), mutation ΔΔG (BuildModel), complex interface energy (AnalyseComplex), alanine scanning (AlaScan), position scanning (PositionScan), PSSM generation (Pssm), and per-residue energy decomposition (SequenceDetail). Covers fast empirical force-field evaluation between geometric analysis…"
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -170,7 +170,7 @@ Computes interaction energy between two sides of a protein complex.
 
 ### Determining the chains parameter
 
-**Before calling analysecomplex, you MUST check actual chain IDs in the PDB file.** Do not assume chains are A and B. Use `calculate_pdb_basic_info` or inspect the PDB to identify chain IDs, then decide which chains form each side of the complex:
+**Before calling analysecomplex, you MUST check actual chain IDs in the PDB file.** Do not assume chains are A and B. Use `calc_pdb_basic_info` or inspect the PDB to identify chain IDs, then decide which chains form each side of the complex:
 - Antibody H+L vs antigen A → `chains="HL,A"`
 - Receptor A vs ligand B → `chains="A,B"`
 - Trimer AB vs C → `chains="AB,C"`
@@ -311,7 +311,7 @@ Key output: `SD_{stem}.fxout`.
 | Failure | Likely Cause | Recovery |
 |---------|-------------|----------|
 | `"FoldX executable not found"` | foldx binary not in PATH | Check `foldx_bin` parameter; verify FoldX installation |
-| `"chains is required for mode=analysecomplex"` | Forgot to specify chains | Check PDB chain IDs with `calculate_pdb_basic_info`, then set chains |
+| `"chains is required for mode=analysecomplex"` | Forgot to specify chains | Check PDB chain IDs with `calc_pdb_basic_info`, then set chains |
 | `"invalid position token: 'Arg-A-32'"` | positions format incorrect | Use format `RA32a` (1-letter AA + chain + number + target) |
 | `"invalid chains format: 'A B'"` | Chains not comma-separated | Use `"A,B"` not `"A B"` |
 | FoldX exit code ≠ 0 + stderr "not found in PDB" | Chain ID in `chains` parameter doesn't exist in PDB | Re-check PDB chain IDs |

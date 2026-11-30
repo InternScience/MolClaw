@@ -14,5 +14,5 @@ Note:
 - Please refer to skill `molclaw-scp-server` to complete tool invocation.
 
 > **⚠ TOOL NOT AVAILABLE:** The `diffdock_auto` tool is **not currently deployed** on the MCP server. The DiffDock API endpoint is disabled. **Do NOT attempt to call `diffdock_auto`.** Use one of these alternatives instead:
-> - **`molecule_docking_quickvina_fullprocess`** — GPU-accelerated AutoDock Vina variant (see skill `molclaw-quickvina-docking`)
+> - **`dock_molecule`** — QuickVina docking (see skill `molclaw-quickvina-docking`)
 > - **`karmadock_tool`** — ML-based docking (see skill `molclaw-karmadock-tool`)

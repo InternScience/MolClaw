@@ -1,6 +1,6 @@
 ---
 name: molclaw-residue-mapper
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__residue_mapper`. Map residue indices among UniProt, PDB author numbering, and tool-internal numbering."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__residue_mapper`. Map residue indices among UniProt, PDB author numbering, and tool-internal numbering."
 license: MIT license
 metadata:
     skill-author: PJLab

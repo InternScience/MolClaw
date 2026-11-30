@@ -19,7 +19,7 @@ step 2. Optional chain extraction (only if specific chains are required).
 
 ```python
 response = await client.session.call_tool(
-    "extract_and_save_chains",
+    "extract_pdb_chains",
     arguments={"pdb_file_path": pdb_path, "chain_ids": chain_ids}
 )
 result = client.parse_result(response)
@@ -31,17 +31,10 @@ step 3. Fix receptor structure with PDBFixer.
 ```python
 response = await client.session.call_tool(
     "fix_pdb",
-    arguments={
-        "input_path": pdb_path,
-        "add_hydrogens": True,
-        "ph": 7.0,
-        "remove_heterogens": True,
-        "remove_water": True,
-        "replace_nonstandard": True
-    }
+    arguments={"pdb_file_path": pdb_path, "add_atoms": "hydrogen"}
 )
 result = client.parse_result(response)
-fixed_pdb_path = result["output_file"]
+fixed_pdb_path = result["fix_pdb_file_path"]
 ```
 
 ## 2. EquiScore-based Ranking Flow
@@ -53,8 +46,8 @@ step 4. Drug-likeness filtering.
 
 ```python
 response = await client.session.call_tool(
-    "calculate_mol_drug_chemistry",
-    arguments={"smiles_list": candidate_smiles_list}
+    "calc_molecule_descriptors",
+    arguments={"smiles_list": candidate_smiles_list, "group": "drug_chemistry"}
 )
 result = client.parse_result(response)
 
@@ -75,25 +68,25 @@ Important:
 Two valid modes:
 - Mode A: user already provides `docking_result_sdf_path` -> use directly.
 
-- Mode B: only SMILES provided -> first generate docking poses using `molecule_docking_quickvina_fullprocess`, then perform a **pose-preserving** PDBQT-to-SDF conversion and set `docking_result_sdf_path` to that converted docked file before continuing to step 6.
+- Mode B: only SMILES provided -> first generate docking poses using `dock_molecule`, then perform a **pose-preserving** PDBQT-to-SDF conversion and set `docking_result_sdf_path` to that converted docked file before continuing to step 6.
 
 The deployed `convert_smiles_to_format` tool accepts SMILES strings or `.smi` files; it does **not** convert an existing docked PDBQT pose. Using it here would regenerate ligand coordinates and lose the receptor-relative pose. Perform the file conversion with a pose-preserving converter such as Open Babel where available, then upload the resulting SDF with `molclaw-file-transfer`. If no such conversion path is available, require an already docked SDF instead of substituting a raw SMILES-derived SDF.
 
 step 6. Run EquiScore pocket extraction first.
-- Use `molclaw-equiscore-tool` -> `equiscore_pocket`.
+- Transfer the repaired PDB and docking-result SDF to DrugSDA-Model. Use their Model-side paths (`model_receptor`, `model_docking_sdf`) with `equiscore_pocket`.
 - Before first call, verify tool argument names from schema (`list_tools` + `inputSchema`) if uncertain.
 
 ```python
-response = await client.session.call_tool(
+response = await model_client.session.call_tool(
     "equiscore_pocket",
     arguments={
-        "docking_result": docking_result_sdf_path,
-        "receptor_pdb": fixed_pdb_path,
+        "docking_result": model_docking_sdf,
+        "receptor_pdb": model_receptor,
         "pocket_cutoff": None,
         "dry_run": False
     }
 )
-pocket_res = client.parse_result(response)
+pocket_res = model_client.parse_result(response)
 pocket_dir = pocket_res["pocket_dir"]
 ```
 
@@ -103,7 +96,7 @@ step 7. Run EquiScore screening.
 - Use `molclaw-equiscore-tool` -> `equiscore_screen`.
 
 ```python
-response = await client.session.call_tool(
+response = await model_client.session.call_tool(
     "equiscore_screen",
     arguments={
         "pocket_dir": pocket_dir,
@@ -116,12 +109,12 @@ response = await client.session.call_tool(
         "dry_run": False
     }
 )
-screen_res = client.parse_result(response)
+screen_res = model_client.parse_result(response)
 predictions_path = screen_res["predictions_path"]
 score_field = screen_res.get("score_field")
 ```
 
 step 8. Rank and return.
 - Prefer direct CSV read from `predictions_path`.
-- If direct read fails, use `molclaw-file-transfer` (`server_file_to_base64`) to fetch CSV and parse locally.
+- If direct read fails, use `molclaw-file-transfer` (`download_file_from_server`) to fetch CSV and parse locally.
 - Preserve `ligand_to_smiles_map`; do not assume CSV always has a `smiles` column.

@@ -56,9 +56,9 @@ Record the chosen strategy and rationale in `run_log.md`.
 
 ## Phase 2: Small Molecule Acquisition and Preparation
 
-**Step 1 — Obtain SMILES.** Compound names → `retrieve_smiles_by_compoundname`; direct SMILES → use directly; mixed input → validate with `is_valid_smiles` to classify.
+**Step 1 — Obtain SMILES.** Compound names → `fetch_smiles_by_compound_name`; direct SMILES → use directly; mixed input → validate with `validate_smiles` to classify.
 
-**Step 2 — Validate.** Call `is_valid_smiles` for every molecule. Remove invalid entries; record them in the screening funnel log.
+**Step 2 — Validate.** Call `validate_smiles` for every molecule. Remove invalid entries; record them in the screening funnel log.
 
 **⚠ COUNT GATE (L3 Principle 11 — MANDATORY):** After validation, programmatically count valid molecules:
 ```python
@@ -67,7 +67,7 @@ valid_count = sum(1 for s in smiles_list if is_valid)
 ```
 Record: "Input: X molecules → Valid: Y molecules → Invalid: Z molecules (reasons: ...)". The count Y must come from the actual validation results, not from memory or expectation.
 
-**Step 3 — Property pre-filter (if strategy requires it).** Call `calculate_mol_drug_chemistry` for QED and Lipinski violations. Apply the following default thresholds (adjust if user specifies otherwise):
+**Step 3 — Property pre-filter (if strategy requires it).** Call `calc_molecule_descriptors` (group="drug_chemistry") for QED and Lipinski violations. Apply the following default thresholds (adjust if user specifies otherwise):
 
 | Criterion | Default threshold | When to relax |
 |-----------|------------------|---------------|
@@ -138,7 +138,7 @@ After the baseline docking, record the EXACT parameters used in `run_log.md`:
 
 In all subsequent rounds, retrieve and reuse these locked parameters. **Do NOT re-run pocket detection** — the pocket does not change between rounds; only the ligand changes.
 
-**Dual-tool detection (L3 Principle 3, when no co-crystal ligand is available).** Run both `fpocket_toolkit` and `pred_pocket_prank` on `prepared_pdb`.
+**Dual-tool detection (L3 Principle 3, when no co-crystal ligand is available).** Run both `detect_pockets_fpocket` and `pred_pocket_prank` on `prepared_pdb`.
 
 **Consensus logic:**
 
@@ -187,7 +187,7 @@ Before docking execution, search for experimentally validated binders of the tar
 
 ## Phase 5: Docking Execution
 
-**Primary method — QuickVina2.** For each ligand, call `molecule_docking_quickvina_fullprocess`. Collect `docking_affinity_value` (kcal/mol, more negative = better) and `docking_file`.
+**Primary method — QuickVina2.** Convert each ligand to PDBQT with `convert_smiles_to_format`. Call `dock_molecule` with the two PDBQT paths and three-element `center` and `size` arrays. Collect `best_affinity` (kcal/mol, more negative = better) and `output_file`.
 
 ### Checkpoint A — Immediate Sanity Check After Each Docking (L3 Principle 12)
 
@@ -195,9 +195,9 @@ After EACH individual docking call, verify:
 
 | Check | Condition | Action on failure |
 |-------|-----------|-------------------|
-| Score sign | `docking_affinity_value` < 0 | If positive → **docking failure**. Do NOT silently accept. Execute progressive box enlargement (see below). |
-| Score magnitude | `docking_affinity_value` > −15.0 for standard drug-like molecules | Flag as "anomalous — possible oversized ligand or box error" |
-| Output file | `docking_file` exists and is non-empty | If missing → docking crashed, retry with larger box |
+| Score sign | `best_affinity` < 0 | If positive → **docking failure**. Do NOT silently accept. Execute progressive box enlargement (see below). |
+| Score magnitude | `best_affinity` > −15.0 for standard drug-like molecules | Flag as "anomalous — possible oversized ligand or box error" |
+| Output file | `output_file` exists and is non-empty | If missing → docking crashed, retry with larger box |
 
 ### Progressive Box Enlargement on Failure (L3 Principle 18)
 
@@ -208,7 +208,7 @@ If any docking returns an error, a positive score, or no valid pose:
 | 0 (initial) | max(25, detected_size) | Standard attempt |
 | 1 | 30 Å | If initial fails |
 | 2 | 40 Å | If retry 1 fails |
-| 3 | 47.625 Å | If retry 2 fails; current QuickVina2-GPU maximum |
+| 3 | 47.625 Å | If retry 2 fails |
 | 4 (fallback) | — | Switch to KarmaDock |
 
 Log every retry attempt and its outcome in `run_log.md`. If ALL molecules in a batch fail docking, the problem is likely in receptor preparation — check receptor format and box definition.
@@ -220,8 +220,8 @@ Log every retry attempt and its outcome in `run_log.md`. If ALL molecules in a b
 ```python
 # Download docking pose PDBQT for each molecule
 response = await client.session.call_tool(
-    "server_file_to_base64",
-    arguments={"file_path": result["docking_file"]}
+    "download_file_from_server",
+    arguments={"file_path": result["output_file"]}
 )
 dl = client.parse_result(response)
 local_path = f"step{N}_mol{i:02d}_docking_pose.pdbqt"
@@ -301,7 +301,7 @@ Download ALL interaction-visualizer output images for each candidate:
 
 | Tier | Input count (verified) | Output count (verified) | Eliminated | Elimination reasons | Verified by |
 |------|----------------------|------------------------|------------|--------------------|----|
-| Validation | N₀ | N₁ | N₀−N₁ | invalid SMILES: Z | `is_valid_smiles` count |
+| Validation | N₀ | N₁ | N₀−N₁ | invalid SMILES: Z | `validate_smiles` count |
 | Property filter | N₁ | N₂ | N₁−N₂ | Lipinski>2: X; QED<0.2: Y | `wc -l filtered_list` |
 | Format conversion | N₂ | N₃ | N₂−N₃ | Conversion failure: W | Count successful conversions |
 | Docking | N₃ | N₄ | N₃−N₄ | Docking failure: X; score > 0: Y | Count negative scores in output |
@@ -317,7 +317,7 @@ If the first round of screening yields no satisfactory candidates (e.g., all doc
 
 1. **What went wrong?** Diagnose using data: Was the pocket wrong (check if known actives for this target also score poorly)? Is the library chemically mismatched for this target (e.g., all hydrophilic molecules for a hydrophobic pocket)? Were filtering thresholds too strict? Was the docking box too small (check if progressive enlargement was tried)?
 
-2. **What will change this round?** Specify the concrete modification: Try alternative pocket (if dual detection found two); relax property filters and re-run; generate new molecules with REINVENT (invoke Skill 4) targeting the identified pocket properties; **increase docking box size if not already at the QuickVina2-GPU maximum of 47.625 Å**; switch docking method to KarmaDock.
+2. **What will change this round?** Specify the concrete modification: Try alternative pocket (if dual detection found two); relax property filters and re-run; generate new molecules with REINVENT (invoke Skill 4) targeting the identified pocket properties; **increase docking box size when justified by pocket geometry**; switch docking method to KarmaDock.
 
 3. **How will success be measured?** Define the criterion: at least 3 molecules with Vina < −7.0 kcal/mol; or at least 1 molecule with EquiScore > 0.6.
 

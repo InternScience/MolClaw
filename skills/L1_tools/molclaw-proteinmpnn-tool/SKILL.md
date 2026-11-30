@@ -1,6 +1,6 @@
 ---
 name: molclaw-proteinmpnn-tool
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__proteinmpnn_tool`. Design or score protein sequences from PDB structures using a ProteinMPNN workflow wrapper."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__proteinmpnn_tool`. Design or score protein sequences from PDB structures using a ProteinMPNN workflow wrapper."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -17,39 +17,39 @@ Use the exact tool name and parameter schema exposed by the current harness. Too
 ### 1. Protein Sequence Design and Scoring
 The description of tool *proteinmpnn_tool*.
 
-```tex
-Run ProteinMPNN sequence design or scoring from protein structures with optional chain constraints and amino-acid controls.
+```text
+Run ProteinMPNN sequence design or scoring from protein structures with optional interface constraints and amino-acid controls.
 Args:
-    pdb_input (str): Input PDB file path or a directory containing multiple PDB files.
-    model_name (str): Model name in {v_48_002, v_48_010, v_48_020, v_48_030} (default: "v_48_020").
-    use_soluble (bool): Use soluble-protein model weights (default: False).
-    ca_only (bool): Run CA-only model mode (default: False).
-    num_seq (int): Number of sequences generated per target (default: 8).
-    sampling_temp (str): Sampling temperature string; supports multiple values separated by spaces (default: "0.1").
-    chains_to_design (str): Chain IDs to redesign, e.g. "A" or "A C" (default: "").
-    fixed_positions (str): Residue position lists for chain constraints (default: "").
-    specify_non_fixed (bool): Interpret listed positions as designable positions instead of fixed positions (default: False).
-    homooligomer (bool): Enable tied-position design for homooligomers (default: False).
-    omit_aas (str): Globally omitted amino acids (default: "X").
-    bias_aa (str): Amino-acid bias JSON string (default: "").
-    score_only (bool): Run scoring-only mode instead of sequence generation (default: False).
-    path_to_fasta (str): FASTA path used in scoring mode (default: "").
-    save_probs (bool): Save probability matrices (default: False).
-    seed (int): Random seed (default: 0).
-    skip_check (bool): Skip dependency checks in source pipeline (default: False).
-    dry_run (bool): Validate inputs and create run directory without executing the pipeline (default: False).
+    pdb_input (str): Input PDB file path or directory containing PDB files (required)
+    model_name (str): ProteinMPNN model name, options: ['v_48_002', 'v_48_010', 'v_48_020', 'v_48_030'] (default: 'v_48_020')
+    use_soluble (bool): Whether to use soluble model weights for improved stability (default: False)
+    ca_only (bool): Whether to run C-alpha-only model mode for coarse-grained design (default: False)
+    num_seq (int): Number of sequences to generate per target structure (default: 8)
+    sampling_temp (str): Sampling temperature string; supports multi-temperature values separated by spaces (default: '0.1')
+    chains_to_design (str): Chains to redesign, e.g., 'A' or 'A C'; empty means all chains (default: '')
+    fixed_positions (str): Fixed positions per chain, comma-separated by chain, e.g., 'A:1,2,3;B:5,6' (default: '')
+    specify_non_fixed (bool): If True, listed positions are interpreted as designable (not fixed) (default: False)
+    homooligomer (bool): Whether to enable homooligomer tied-position mode for symmetric complexes (default: False)
+    omit_aas (str): Globally omitted amino acids from design, e.g., 'CX' to omit Cys and unknown (default: 'X')
+    bias_aa (str): Amino-acid bias JSON string, e.g., '{"A": 0.5, "G": 0.3}' to favor Ala/Gly (default: '')
+    score_only (bool): Whether to run scoring-only mode (evaluate given sequences instead of designing) (default: False)
+    path_to_fasta (str): FASTA file path for scoring mode when score_only is True (default: '')
+    save_probs (bool): Whether to save probability matrices for each designed position (default: False)
+    seed (int): Random seed value for reproducibility (default: 0)
+    skip_check (bool): Whether to skip dependency checks in source workflow for faster startup (default: False)
+    dry_run (bool): Validate inputs and create output directory without running ProteinMPNN pipeline (default: False)
 Return:
-    status (str): "success", "error", or "partial_success".
-    msg (str): Human-readable execution summary.
-    output_dir (str): Unique run directory under tool_result/proteinmpnn_tool_result.
-    results_dir (str): Result directory path under output_dir/results.
-    model_name (str): Effective model name used in this run.
-    num_seq (int): Effective number of sequences used in this run.
-    sampling_temp (str): Effective sampling temperature used in this run.
-    score_only (bool): Effective scoring mode flag.
-    dry_run (bool): Effective dry-run flag.
-    output_files (dict): Produced output paths such as seqs/scores/probs directories.
-    metrics (dict): Summary metrics, including sequence/score/prob file counts when available.
+    status (str): 'success', 'error', or 'partial_success' execution status
+    msg (str): Human-readable execution summary or error message
+    output_dir (str): Unique run directory under tool_result/proteinmpnn_tool_result
+    results_dir (str): Result directory path under output_dir/results containing designed sequences
+    model_name (str): Effective model name used in this run
+    num_seq (int): Effective number of sequences per target used in this run
+    sampling_temp (str): Effective sampling temperature string used in this run
+    score_only (bool): Effective score-only flag used in this run
+    dry_run (bool): Effective dry-run flag used in this run
+    output_files (dict): Key produced output paths including 'seq_dir', 'score_dir', 'prob_dir' when available
+    metrics (dict): Summary metrics such as 'num_seq_files', 'total_sequences', 'score_file_count' when available
 ```
 
 How to use tool *proteinmpnn_tool* :

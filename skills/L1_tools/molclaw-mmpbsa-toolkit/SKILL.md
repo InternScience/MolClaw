@@ -1,6 +1,6 @@
 ---
 name: molclaw-mmpbsa-toolkit
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__analyze_mmpbsa`, `mcp__molclaw-scp__gmx_mmpbsa_propro`, `mcp__molclaw-scp__prepare_complex`, `mcp__molclaw-scp__prepare_protein_md`, `mcp__molclaw-scp__run_mmpbsa`. Prepare, run, and analyze protein-ligand or protein-protein MM/GB(PB)SA calculations."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__analyze_mmpbsa`, `mcp__molclaw-model__gmx_mmpbsa_propro`, `mcp__molclaw-model__prepare_complex`, `mcp__molclaw-model__prepare_protein_md`, `mcp__molclaw-model__run_mmpbsa`. Prepare, run, and analyze protein-ligand or protein-protein MM/GB(PB)SA calculations."
 license: MIT license
 metadata:
     skill-author: PJLab

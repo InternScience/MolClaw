@@ -1,6 +1,6 @@
 ---
 name: molclaw-peptide-sampling
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__get_pepinvent_info`, `mcp__molclaw-scp__pepinvent_peptide_sampling_by_peptide`, `mcp__molclaw-scp__pepinvent_peptide_sampling_by_template`. Generate new peptide molecules sampling from the input peptide sequence."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__get_pepinvent_info`, `mcp__molclaw-scp__generate_peptide_by_peptide`, `mcp__molclaw-scp__generate_peptide_by_template`. Generate new peptide molecules sampling from the input peptide sequence."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -12,28 +12,28 @@ metadata:
 
 Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
 
-The description of tool *pepinvent_peptide_sampling_by_peptide*.
+The description of tool *generate_peptide_by_peptide*.
 
-```tex
-Generate new peptide molecules sampling from the input peptide sequence.
-Args:
-    peptide (str): SMILES representation of a peptide sequence, with amino acid residues separated by '|?|', e.g., 'N[C@@H](CCCCN)C(=O)|?|N[C@@H](CC(C)C)C(=O)|?|N[C@@H](CCCNC(=N)N)C(=O)' 
-    n (int): Number of molecules for sampling
-    filter_preset (str): Required filter preset; options: ['none', 'minimal', 'default', 'strict'] (commonly 'default')
-    mw_min (float): Required minimum molecular weight (use 0.0 for no lower bound)
-    mw_max (float): Required maximum molecular weight (use 0.0 for no upper bound)
-Return:
-    status (str): success/error
-    msg (str): message
-    save_smiles_file (str): Path to the saved SMILES file
-    output_smiles_list (List[str]): List of generated SMILES strings
+```text
+基于给定的肽序列（SMILES 残基串）做肽类生成（PepInvent）。
+
+        Args:
+            peptide: 残基 SMILES 用 '|?|' 分隔，如
+                "N[C@@H](CCCCN)C(=O)|?|N[C@@H](CC(C)C)C(=O)"。
+            n: 生成数量。
+            filter_preset: none/minimal/default/strict。
+            mw_min / mw_max: 分子量范围（0=不限制）。
+            max_results: 响应中最多返回多少个 SMILES（0=全部）。
+
+        Returns:
+            统一 envelope；output_smiles_list、n_generated、save_smiles_file。
 ```
 
-How to use tool *pepinvent_peptide_sampling_by_peptide* :
+How to use tool *generate_peptide_by_peptide* :
 
 ```python
 response = await client.session.call_tool(
-    "pepinvent_peptide_sampling_by_peptide",
+    "generate_peptide_by_peptide",
     arguments={
         "peptide": smiles,
         "n": n,

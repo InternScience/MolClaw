@@ -41,7 +41,12 @@ for(let attempt=0;;attempt++) {
  }
 }
 const recoveryBudgetMs=Number(process.env.MOLCLAW_TRANSPORT_RECOVERY_BUDGET_MS??1800000);
-const server=createAdapter({recoveryBudgetMs,Server,schemas,remote,waitSeconds:interval,onEvent:e=>log.write(e)});
+// The public endpoints advertise standard MCP arguments. Private polling
+// deployments retain their durable job protocol.
+const endpoint = new URL(url);
+const polling = !(endpoint.origin === 'https://scp.intern-ai.org.cn' &&
+  ['/api/v1/mcp/2/DrugSDA-Tool', '/api/v1/mcp/3/DrugSDA-Model'].includes(endpoint.pathname.replace(/\/$/, '')));
+const server=createAdapter({polling,recoveryBudgetMs,Server,schemas,remote,waitSeconds:interval,onEvent:e=>log.write(e)});
 server.onclose=()=>{void remote.close();};
 await server.connect(new StdioServerTransport());
 log.write({event:'adapter_ready',version:'shared-entry-20260919'});

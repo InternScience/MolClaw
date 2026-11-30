@@ -73,20 +73,7 @@ Execute the chosen sampling method with the parameters above. Target: at least 1
 | OpenAWSEM | Output PDB(s), trajectory files | **A — MUST download** |
 | OpenMM | Trajectory (XTC/DCD), final frame (PDB/GRO), topology (PSF/TOP) | **A — MUST download** |
 
-```python
-# Download ALL structure files from sampling output
-import os, base64
-for struct_file in sampling_output_files:
-    response = await client.session.call_tool(
-        "server_file_to_base64",
-        arguments={"file_path": struct_file}
-    )
-    dl = client.parse_result(response)
-    local_path = f"step{N}_conf_{i:03d}.pdb"
-    with open(local_path, "wb") as f:
-        f.write(base64.b64decode(dl["base64_string"]))
-    assert os.path.getsize(local_path) > 0
-```
+For each returned Model-service artifact path, use `download_file_from_server_scp` on DrugSDA-Model and GET the returned `download_url`. Save the bytes in the local workspace and verify the file before continuing. See `molclaw-file-transfer` for transfer limits.
 
 **⚠ COUNT GATE (L3 Principle 11):** After downloading, count the actual number of conformations obtained:
 ```
@@ -102,19 +89,19 @@ If GoCa or OpenAWSEM was used, reconstruct full-atom structures:
 
 1. Call `molclaw-pulchura-rebuild` to rebuild backbone and side-chain heavy atoms.
 2. Call `molclaw-pack-sidechains` (AttnPacker) to optimize side-chain conformations.
-3. Validate: call `calculate_pdb_quality_metrics` and `calculate_pdb_basic_info` on each reconstructed structure.
+3. Validate: call `calc_pdb_quality_metrics` and `calc_pdb_basic_info` on each reconstructed structure.
 
 **Post-reconstruction download (L3 Principle 14):** Download ALL reconstructed full-atom PDB files. These are Category A outputs.
 
 ### Step 3: Conformational Analysis
 
 **Quality check on each conformation:**
-- Call `calculate_pdb_structural_geometry` for radius of gyration and center of mass
-- Call `calculate_pdb_quality_metrics` for quality metrics
+- Call `calc_pdb_structural_geometry` for radius of gyration and center of mass
+- Call `calc_pdb_quality_metrics` for quality metrics
 - Discard conformations with severe steric clashes or unfolded structures (Rg > 2× initial structure)
 
 **Pocket identification across conformations:**
-For each retained conformation, run `fpocket_toolkit` and/or `pred_pocket_prank`. Record for each conformation: pocket count, positions, volumes, druggability scores.
+For each retained conformation, run `detect_pockets_fpocket` and/or `pred_pocket_prank`. Record for each conformation: pocket count, positions, volumes, druggability scores.
 
 **Cryptic pocket discovery (core step):**
 Compare pockets across conformations vs. the initial reference structure:

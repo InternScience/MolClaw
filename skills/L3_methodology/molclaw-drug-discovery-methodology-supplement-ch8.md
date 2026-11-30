@@ -51,14 +51,14 @@ The agent should maintain a functional understanding of its tool ecosystem organ
 | Structure acquisition | RCSB PDB, UniProt, AlphaFold DB, ESMFold, Chai-1 | Identifier/sequence → 3D structure |
 | Pocket detection | fpocket, P2Rank | Protein structure → binding site coordinates |
 | Molecular generation | REINVENT4 (6 modes), LLM-guided design | Seed/scaffold → novel molecules |
-| Molecular docking | QuickVina2-GPU, KarmaDock | Protein + ligand → binding pose + score |
+| Molecular docking | QuickVina, KarmaDock | Protein + ligand → binding pose + score |
 | Interaction analysis | interaction_visualizer (MCP, primary; local CLI also bundled), ProLIF (MCP, batch/trajectory), PLIP | Complex structure → interaction fingerprint / visualization / decision JSON |
 | Affinity prediction | Boltz-2, EquiScore | Protein-ligand pair → predicted affinity |
 | Property computation | RDKit (8 modules), ADMET-AI | SMILES → physicochemical/ADMET profile |
 | Dynamics simulation | GROMACS, OpenMM, GoCa, OpenAWSEM | Structure → trajectory → ensemble |
 | Free energy | gmx_MMPBSA | Trajectory → ΔG decomposition |
 | Protein stability & mutation | FoldX (8 modes: RepairPDB, Stability, BuildModel, AlaScan, PositionScan, Pssm, AnalyseComplex, SequenceDetail) | Protein structure (± mutations) → ΔG, ΔΔG, interface energy, per-residue decomposition, PSSM |
-| Protein design | ProteinMPNN, EvoBind, Chroma | Target structure → designed sequence/structure |
+| Protein design | ProteinMPNN, Chroma | Target structure → designed sequence/structure |
 | Utility | RDKit similarity, SMILES editor, residue mapper, file transfer | Format conversion, mapping, validation |
 
 ### 23.1a Data Flow Connectivity Map
@@ -86,7 +86,7 @@ The capability inventory (Section 23.1) describes what each tool does in isolati
 | CG trajectory | goca, openawsem | Frame extraction → PULCHRA reconstruction |
 | All-atom ensemble (multiple PDBs) | PULCHRA from CG, openmm frames, bioemu | Per-conformation pocket detection, Ensemble docking, Conformational diversity analysis |
 | ΔG decomposition | gmx_mmpbsa | Per-residue contribution analysis, Hotspot identification, Binding mode validation |
-| Designed peptide sequence | evobind | Chai-1 validation, HDOCK docking, interaction-visualizer interface analysis (peptide mode) |
+| Designed peptide sequence | Previously obtained peptide | Chai-1 validation, HDOCK docking, interaction-visualizer interface analysis (peptide mode) |
 | Designed protein sequence | proteinmpnn | ESMFold self-consistency check, Chai-1 complex prediction |
 | Predicted complex structure | chai1, boltz2 | Interaction analysis (interaction-visualizer primary, prolif for batch/trajectory, plip), Visualization, Interface assessment |
 
@@ -444,7 +444,7 @@ In addition to the Phase 0 proactive retrieval described above, the agent MUST c
 
 **(a) On any SCP tool call that returns an error or unexpected output:** Before attempting recovery, search the `Tools Involved` column of `skill-index.md` for entries containing the failing tool's SCP name. If a matching entry exists with confidence ≥ LOW, load the skill and check whether its failure-recovery table covers the observed failure pattern. If it does, apply the documented recovery strategy. If it does not, proceed with agent-designed recovery and note that the auto-generated skill was consulted but did not cover this specific failure mode.
 
-**(b) On REINVENT4 producing zero valid molecules:** This is a high-frequency failure mode documented in MolClaw benchmarking. Before switching to alternative generation strategies, check for any auto-generated L1 skill whose `Tools Involved` includes `reinvent_mol2mol_sampling` or related REINVENT tool names.
+**(b) On REINVENT4 producing zero valid molecules:** This is a high-frequency failure mode documented in MolClaw benchmarking. Before switching to alternative generation strategies, check for any auto-generated L1 skill whose `Tools Involved` includes `optimize_molecule_mol2mol` or related REINVENT tool names.
 
 **(c) On ProLIF or PLIP failing with valence, indexing, or parsing errors:** Use the deployed `interaction_visualizer` MCP tool as the primary alternative; the bundled local CLI remains available when MCP access is unavailable. It handles PDBQT/SDF/MOL2 input natively. Also check for auto-generated skills documenting additional workarounds or PDBQT-specific preprocessing steps.
 

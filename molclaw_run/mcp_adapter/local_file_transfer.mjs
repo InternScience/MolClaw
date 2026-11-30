@@ -2,8 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 
-const UPLOAD='base64_to_server_file';
-const DOWNLOAD='server_file_to_base64';
+const isUpload = name => ['upload_file_to_server', 'base64_to_server_file'].includes(name);
+const isDownload = name => ['download_file_from_server', 'server_file_to_base64'].includes(name);
 const CANONICAL_BASE64=/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 
 function inside(root, candidate) {
@@ -30,11 +30,11 @@ function payload(result) {
 }
 
 function projectedTool(tool) {
-  if(tool.name!==UPLOAD && tool.name!==DOWNLOAD)return tool;
+  if(!isUpload(tool.name) && !isDownload(tool.name))return tool;
   const schema=structuredClone(tool.inputSchema??{type:'object',properties:{}});
   schema.properties??={};
   schema.properties.local_file_path={type:'string',description:'An absolute path inside the configured local workspace, or one filename relative to its root. The client performs Base64 conversion.'};
-  if(tool.name===UPLOAD) {
+  if(isUpload(tool.name)) {
     schema.required=(schema.required??[]).filter(name=>name!=='file_base64_string');
     if(!schema.required.includes('file_name'))schema.required.push('file_name');
     schema.description='Provide exactly one of file_base64_string or local_file_path. The latter is read by the client; the SCP server still receives its original Base64 argument.';
@@ -82,12 +82,12 @@ export function createLocalFileTransfer({root,maxBytes=10*1024*1024}={}) {
   }
   return {
     async prepare(name,args={}) {
-      if(name===DOWNLOAD && Object.hasOwn(args,'local_file_path')) {
+      if(isDownload(name) && Object.hasOwn(args,'local_file_path')) {
         await destination(args.local_file_path);
         const {local_file_path,...rest}=args;
         return {args:rest,localPath:local_file_path};
       }
-      if(name!==UPLOAD)return {args,localPath:null};
+      if(!isUpload(name))return {args,localPath:null};
       const hasBase64=Object.hasOwn(args,'file_base64_string');
       const hasPath=Object.hasOwn(args,'local_file_path');
       if(hasBase64===hasPath)throw new Error('Provide exactly one of file_base64_string or local_file_path');
@@ -99,7 +99,7 @@ export function createLocalFileTransfer({root,maxBytes=10*1024*1024}={}) {
       return {args:{...rest,file_base64_string:bytes.toString('base64')},localPath:actual};
     },
     async finish(name,args,result,signal) {
-      if(name!==DOWNLOAD || !Object.hasOwn(args??{},'local_file_path'))return result;
+      if(!isDownload(name) || !Object.hasOwn(args??{},'local_file_path'))return result;
       if(result?.isError)return result;
       const data=payload(result);
       if(data?.status!=='success')return result;

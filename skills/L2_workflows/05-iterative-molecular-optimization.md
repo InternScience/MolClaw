@@ -61,9 +61,9 @@ Each round consists of four steps forming an **Evaluate → Diagnose → Design 
 ### Step 1: Baseline Assessment (Round 1) / Current State Assessment (Round 2+)
 
 **Scene A evaluation:**
-1. Call `molecule_docking_quickvina_fullprocess` — record baseline docking score
-   - **Checkpoint A:** Score must be negative. If positive, execute progressive box enlargement within the managed QuickVina2-GPU range (25→30→40→47.625 Å).
-   - **Download** docking pose file (PDBQT) via `server_file_to_base64` → local save.
+1. Call `dock_molecule` — record baseline docking score
+   - **Checkpoint A:** Score must be negative. If positive, execute progressive box enlargement using the workflow schedule (25→30→40→47.625 Å).
+   - **Download** docking pose file (PDBQT) via `download_file_from_server` → local save.
 2. Call `pred_binding_affinity_boltz2` — record binding probability and predicted affinity
    - **Download** complex CIF file (`complex_cif_file` field) — Category A.
 3. **Interaction analysis** — choose based on availability and needs:
@@ -78,7 +78,7 @@ Each round consists of four steps forming an **Evaluate → Diagnose → Design 
      ```
      Parse `summary_*.json` → `top_residues` (anchor interactions) + `hot_partner_sites` (modification targets).
    - **Download** all interaction visualization images — Category A (L3 Principle 15).
-4. Call `pred_mol_admet` — full ADMET profile
+4. Call `predict_admet` — full ADMET profile
 
 **Computation-first rule (L3 Principle 13):** ALL values in this assessment — docking scores, interaction fingerprints, ADMET predictions — MUST come from tool calls performed in this session. Do NOT fill in values from LLM training knowledge (e.g., "the IC₅₀ of erlotinib is approximately 2 nM" without a tool call is forbidden). If literature comparison is needed, clearly label it: "⚠️ LITERATURE VALUE: ..."
 
@@ -97,11 +97,11 @@ This output directly informs modification site selection in Step 2 below.
 Before interpreting interaction results, check whether the analysis structure's numbering matches the task's reference scheme. If not, build the mapping table (see Skill 1 numbering scheme info). All interaction residue IDs in the assessment must be translated to the task's reference scheme before drawing conclusions.
 
 **Scene B evaluation:**
-1. Call `pred_mol_admet` — full property profile
+1. Call `predict_admet` — full property profile
 2. Focus on the user-specified target properties
 3. Identify which molecular features (functional groups, ring systems) are likely responsible for the problematic property values
 
-**Scene B generation strategy — mol2mol sampling + filtering:** When the optimization targets can be expressed as property ranges, use `reinvent_mol2mol_sampling` with appropriate `prior_type` and `min_similarity` to generate structurally similar candidates, then filter using `calculate_mol_drug_chemistry` and `pred_mol_admet` to select molecules meeting the target property ranges. LLM-guided design should be used as a supplement for modifications that require chemical reasoning beyond what sampling captures (e.g., bioisosteric replacements, metabolic soft-spot removal). See L1 skill `molclaw-mol2mol-sampling` for prior type selection guide.
+**Scene B generation strategy — mol2mol sampling + filtering:** When the optimization targets can be expressed as property ranges, use `optimize_molecule_mol2mol` with appropriate `prior_type` and `min_similarity` to generate structurally similar candidates, then filter using `calc_molecule_descriptors` (group="drug_chemistry") and `predict_admet` to select molecules meeting the target property ranges. LLM-guided design should be used as a supplement for modifications that require chemical reasoning beyond what sampling captures (e.g., bioisosteric replacements, metabolic soft-spot removal). See L1 skill `molclaw-mol2mol-sampling` for prior type selection guide.
 
 **Computation-first rule for Scene B:** Property analysis must cite specific tool-computed values, not general LLM knowledge about drug chemistry. CORRECT: "ADMET-AI predicts CYP3A4 inhibition probability = 0.72; the methoxyethoxy group is a known O-demethylation substrate (agent analysis based on structural inspection of the tool output)." WRONG: "CYP3A4 inhibition is likely due to the methoxyethoxy group" (without first confirming the CYP3A4 probability from the tool).
 
@@ -150,16 +150,16 @@ Based on Step 1's analysis, design 1–3 optimized molecules. This step leverage
 - If this is a retry within the same round: do NOT repeat a previously failed strategy
 - **If the task requires preserving a core scaffold:** All modifications must be on substituents/side chains, never on the core ring system. Verify the scaffold is preserved in the designed SMILES before proceeding to Step 3.
 
-**REINVENT-assisted generation (alternative to LLM design):** When the task requires generating multiple derivatives from a seed molecule (e.g., "produce 5 derivatives per round"), LLM-guided design alone may be insufficient. In such cases, use REINVENT mol2mol generation (`reinvent_mol2mol_sampling`) as the primary generation engine:
+**REINVENT-assisted generation (alternative to LLM design):** When the task requires generating multiple derivatives from a seed molecule (e.g., "produce 5 derivatives per round"), LLM-guided design alone may be insufficient. In such cases, use REINVENT mol2mol generation (`optimize_molecule_mol2mol`) as the primary generation engine:
 
 | Task requirement | Recommended approach |
 |-----------------|---------------------|
 | "Generate N derivatives" (N ≥ 3) | REINVENT mol2mol as primary generator; LLM design as supplement if needed |
 | "Design 1–2 optimized molecules" | LLM design as primary; REINVENT as fallback for invalid SMILES |
 | "Retain core scaffold + generate variants" | REINVENT with `prior_type="scaffold_generic"`, followed by scaffold verification (see L2-04 Post-Generation step 3) |
-| "Only modify R-groups" | REINVENT R-group sampling (`libinvent_rgroup_sampling_by_scaffold`) |
-| "Improve QED / LogP / solubility / ADMET" (explicit property targets) | REINVENT `reinvent_mol2mol_sampling` with property-aware filtering — generate candidates with appropriate prior_type, then filter using `calculate_mol_drug_chemistry` and `pred_mol_admet` to select molecules meeting target ranges; use LLM design for fine-tuning |
-| Multiple seeds from previous round (e.g., Top 5) | Call `reinvent_mol2mol_sampling` sequentially for each seed molecule |
+| "Only modify R-groups" | REINVENT R-group sampling (`generate_rgroup_by_scaffold`) |
+| "Improve QED / LogP / solubility / ADMET" (explicit property targets) | REINVENT `optimize_molecule_mol2mol` with property-aware filtering — generate candidates with appropriate prior_type, then filter using `calc_molecule_descriptors` (group="drug_chemistry") and `predict_admet` to select molecules meeting target ranges; use LLM design for fine-tuning |
+| Multiple seeds from previous round (e.g., Top 5) | Call `optimize_molecule_mol2mol` sequentially for each seed molecule |
 
 **When using REINVENT in iterative optimization:**
 - Set `smiles` = current round's seed molecule (see Seed Update Rule in Step 4)
@@ -185,13 +185,13 @@ Based on Step 1's analysis, design 1–3 optimized molecules. This step leverage
 
 ### Step 3: Validation and Filtering
 
-1. **SMILES validity:** Call `is_valid_smiles`. If invalid, analyze the error pattern, then return to Step 2 with a simpler modification. **Maximum 3 validity retries per round.** If all 3 fail, switch to REINVENT `mol2mol_sampling` with `high_similarity` prior as a fallback generator.
+1. **SMILES validity:** Call `validate_smiles`. If invalid, analyze the error pattern, then return to Step 2 with a simpler modification. **Maximum 3 validity retries per round.** If all 3 fail, switch to REINVENT `mol2mol_sampling` with `high_similarity` prior as a fallback generator.
 
 2. **Scaffold preservation check (if task requires it):** Verify that the core scaffold specified by the task is present in each candidate molecule. Remove molecules that broke the scaffold. If ALL candidates broke the scaffold, regenerate with more conservative parameters (higher `min_similarity`, `prior_type="scaffold"`). See L2-04 Post-Generation Processing step 3 for the detailed protocol.
 
-3. **Drug-likeness check:** Call `calculate_mol_drug_chemistry`. Accept Lipinski violations ≤ 1 (unless the starting molecule itself violates Lipinski, in which case preserve or improve).
+3. **Drug-likeness check:** Call `calc_molecule_descriptors` (group="drug_chemistry"). Accept Lipinski violations ≤ 1 (unless the starting molecule itself violates Lipinski, in which case preserve or improve).
 
-4. **Similarity check:** Call `calculate_morgan_fingerprint_similarity` against the starting molecule. Acceptable range: 0.4–0.95. Below 0.4 = too different to attribute improvement; above 0.95 = trivially similar.
+4. **Similarity check:** Call `calc_morgan_similarity` against the starting molecule. Acceptable range: 0.4–0.95. Below 0.4 = too different to attribute improvement; above 0.95 = trivially similar.
 
 ### Step 4: Assessment and Iteration Decision
 

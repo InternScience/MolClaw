@@ -100,17 +100,21 @@ set +a
 
 ### 3) Connect Claude Code to the MolClaw MCP Server
 
-Register the deployed DrugSDA-Tool endpoint in Claude Code:
+Register both public DrugSDA endpoints in Claude Code:
 
 ```bash
 claude mcp add \
   molclaw-scp \
   --transport http \
   'https://scp.intern-ai.org.cn/api/v1/mcp/2/DrugSDA-Tool' \
-  --header "SCP-HUB-API-KEY: <YOUR-API-KEY>"
+  --header "SCP-HUB-API-KEY: ${SCP_HUB_API_KEY}"
+
+claude mcp add --transport http molclaw-model \
+  'https://scp.intern-ai.org.cn/api/v1/mcp/3/DrugSDA-Model' \
+  --header "SCP-HUB-API-KEY: ${SCP_HUB_API_KEY}"
 ```
 
-Replace `<YOUR-API-KEY>` with the SCP Hub key configured through `.env.template`.
+Load the key from your environment before registering the servers. Use `claude mcp list` to check both connections.
 
 ### 4) Claude Code Interact with Skills
 

@@ -33,13 +33,13 @@ No upstream skill dependency. This skill is itself the starting point for most w
 
 Protein input may arrive in six forms. Identify the form first, then follow the corresponding path.
 
-**PDB ID (e.g., "2L3R", "6LU7"):** Call `retrieve_protein_structure_by_pdb_id`. This returns `prot_structure_path`; the file is normally `.pdb` and may be `.cif` when the automatic PDB-to-mmCIF fallback is used. The tool does not return `fasta_path`. Record resolution and method only when obtained from a separate authoritative source.
+**PDB ID (e.g., "2L3R", "6LU7"):** Call `fetch_protein_structure_by_pdb`. This returns `prot_structure_path`; the file is normally `.pdb` and may be `.cif` when the automatic PDB-to-mmCIF fallback is used. The tool does not return `fasta_path`. Record resolution and method only when obtained from a separate authoritative source.
 
-**Gene name (e.g., "TP53", "EGFR"):** Call `retrieve_protein_structure_by_gene_name`. If it fails, fall back to: (1) search UniProt for the ID, then try the UniProt path; (2) ask the user for a sequence and use ESMFold; (3) if neither works, report failure with the specific error.
+**Gene name (e.g., "TP53", "EGFR"):** Call `fetch_protein_structure_by_gene`. If it fails, fall back to: (1) search UniProt for the ID, then try the UniProt path; (2) ask the user for a sequence and use ESMFold; (3) if neither works, report failure with the specific error.
 
-**UniProt ID (e.g., "P38398"):** Call `retrieve_protein_structure_by_uniprot_id` to retrieve the selected available structure according to `sort_by`; the result may come from an experimental RCSB entry or AlphaFold and may be `.pdb` or `.cif`. If it fails, suggest ESMFold prediction from the sequence (retrieve the sequence from UniProt first).
+**UniProt ID (e.g., "P38398"):** Call `fetch_protein_structure_by_uniprot` to retrieve the selected available structure according to `sort_by`; the result may come from an experimental RCSB entry or AlphaFold and may be `.pdb` or `.cif`. If it fails, suggest ESMFold prediction from the sequence (retrieve the sequence from UniProt first).
 
-**Amino acid sequence (raw or FASTA):** Validate with `is_valid_protein_sequence`. If valid and length ≤ 800 residues, call `pred_protein_structure_esmfold`. If length > 800, use `chai1_predict` with `mode="sequence"` instead — ESMFold quality degrades significantly beyond 800 residues. For multi-chain complexes, always use Chai-1 or Boltz-2, never ESMFold.
+**Amino acid sequence (raw or FASTA):** Validate with `validate_protein_sequence`. If valid and length ≤ 800 residues, call `predict_protein_structure_esmfold`. If length > 800, use `chai1_predict` with `mode="sequence"` instead — ESMFold quality degrades significantly beyond 800 residues. For multi-chain complexes, always use Chai-1 or Boltz-2, never ESMFold.
 
 **PDB file path:** Skip acquisition. Proceed directly to quality assessment and repair.
 
@@ -49,7 +49,7 @@ Protein input may arrive in six forms. Identify the form first, then follow the 
 
 After acquiring the protein structure via any path above:
 
-1. **Download the structure file** from the MCP server to the local workspace using `server_file_to_base64` → local decode and save.
+1. **Download the structure file** from the MCP server to the local workspace using `download_file_from_server` → local decode and save.
 2. **Verify download:** `ls -la <filename>` — file must exist with size > 0. A zero-byte file indicates download failure; retry.
 3. **Save with a step-numbered name while preserving the returned extension:** e.g., `step01_raw_protein.pdb`, `step01_raw_protein.cif`, or `step01_esmfold_prediction.pdb`.
 
@@ -76,13 +76,13 @@ This information does NOT replace computational analysis but informs downstream 
 
 Before any repair, run a health check to inform repair decisions.
 
-If retrieval returned `.cif`, keep the original mmCIF artifact and first call `fix_pdb` with its non-destructive defaults to produce a PDB for the `calculate_pdb_*` tools, which parse PDB records. The managed `fix_pdb` implementation accepts mmCIF input.
+If retrieval returned `.cif`, keep the original mmCIF artifact and first call `fix_pdb` with explicit repair settings to produce a PDB for the `calc_pdb_*` tools, which parse PDB records. The managed `fix_pdb` implementation accepts mmCIF input.
 
-**Step 1 — Basic statistics.** Call `calculate_pdb_basic_info`. Record: chain count (multi-chain?), heteroatom count (ligands/cofactors/waters?), residue count (compare to expected sequence length to estimate missing regions).
+**Step 1 — Basic statistics.** Call `calc_pdb_basic_info`. Record: chain count (multi-chain?), heteroatom count (ligands/cofactors/waters?), residue count (compare to expected sequence length to estimate missing regions).
 
-**Step 2 — Geometry.** Call `calculate_pdb_structural_geometry`. Record: center of mass (reference for pocket detection), radius of gyration (protein size indicator).
+**Step 2 — Geometry.** Call `calc_pdb_structural_geometry`. Record: center of mass (reference for pocket detection), radius of gyration (protein size indicator).
 
-**Step 3 — Quality metrics.** Call `calculate_pdb_quality_metrics`. Record: `avg_bfactor`. Interpretation depends on structure source:
+**Step 3 — Quality metrics.** Call `calc_pdb_quality_metrics`. Record: `avg_bfactor`. Interpretation depends on structure source:
 - Experimental structure: B-factor > 80 → poor resolution region
 - AlphaFold structure: B-factor column contains pLDDT; < 70 → low confidence overall
 - ESMFold structure: same as AlphaFold interpretation
@@ -121,8 +121,8 @@ If retrieval returned `.cif`, keep the original mmCIF artifact and first call `f
 ## Chain Processing Strategy
 
 - **Single chain:** Skip extraction, proceed to repair.
-- **Multi-chain, user specified target chain:** Call `extract_and_save_chains` to extract the specified chain(s).
-- **Multi-chain, user did NOT specify:** Call `extract_pdb_chains` to list all chains with their sequences. Then decide based on task context:
+- **Multi-chain, user specified target chain:** Call `extract_pdb_chains` to extract the specified chain(s).
+- **Multi-chain, user did NOT specify:** Call `list_pdb_chains` to list all chains with their sequences. Then decide based on task context:
   - If the task involves a specific binding site or active site, select the chain that contains it (check by matching known residue numbers or domain annotations, not by length).
   - If no contextual clue, present the chain list to the user and ask for selection.
   - Only as a last resort, use the longest chain — but explicitly note this choice and warn that it may not be the functionally relevant chain.
@@ -133,19 +133,18 @@ Call `fix_pdb` with parameters chosen based on the downstream task:
 
 | Parameter | Workflow setting | For docking/MD | For ProteinMPNN | For pocket detection |
 |-----------|---------|---------------|-----------------|---------------------|
-| `add_hydrogens` | True | True | **False** | True |
-| `remove_heterogens` | True | True | True | True |
-| `remove_water` | True | True | True | True |
+| `add_atoms` | hydrogen | hydrogen | heavy | hydrogen |
+| `keep_heterogens` | none | none | none | none |
 | `replace_nonstandard` | True | True | True | True |
-| `add_missing_residues` | False | False (unless near pocket) | **True** | False |
+| `add_residues` | False | False (unless near pocket) | **True** | False |
 
-**Post-repair verification:** Confirm `status == "success"` and `output_file` exists and is non-empty. If repair fails, check the error log for specific residue/chain issues and report them.
+**Post-repair verification:** Confirm `status == "success"` and `fix_pdb_file_path` exists and is non-empty. If repair fails, check the error log for specific residue/chain issues and report them.
 
 ### Post-Repair File Download (L3 Principle 14 — MANDATORY)
 
 The repaired PDB is a Category A output — it is the foundation for ALL downstream workflows.
 
-1. Download the repaired PDB from the MCP server: `server_file_to_base64` → local save as `step02_prepared_protein.pdb`.
+1. Download the repaired PDB from the MCP server: `download_file_from_server` → local save as `step02_prepared_protein.pdb`.
 2. Verify: `ls -la step02_prepared_protein.pdb` — must have size > 0.
 3. **If the task extracted specific chains:** Also download the extracted chain PDB(s).
 
@@ -166,7 +165,7 @@ foldx_repaired_pdb = foldx_repair["output_dir"] + "/" + [
 ][0]
 ```
 
-Download the FoldX-repaired PDB via `server_file_to_base64` — Category A output. This optimizes side-chain rotamers against FoldX's energy function. The `*_Repair.pdb` output is the ONLY acceptable input for subsequent FoldX modes.
+Download the FoldX-repaired PDB via `download_file_from_server` — Category A output. This optimizes side-chain rotamers against FoldX's energy function. The `*_Repair.pdb` output is the ONLY acceptable input for subsequent FoldX modes.
 
 **When to skip:** If the downstream workflow does NOT involve FoldX (e.g., only docking, MD simulation, or pocket detection), FoldX RepairPDB is not needed.
 
@@ -174,8 +173,8 @@ Download the FoldX-repaired PDB via `server_file_to_base64` — Category A outpu
 
 | Failure | Likely cause | Recovery |
 |---------|-------------|----------|
-| `retrieve_protein_structure_by_gene_name` returns nothing | Gene name ambiguous or not in database | Try UniProt ID; try PDB search with organism filter; ask user for sequence |
-| `pred_protein_structure_esmfold` crashes | Sequence too long (>800) or contains non-standard amino acids | Switch to Chai-1; truncate to domain of interest if known |
+| `fetch_protein_structure_by_gene` returns nothing | Gene name ambiguous or not in database | Try UniProt ID; try PDB search with organism filter; ask user for sequence |
+| `predict_protein_structure_esmfold` crashes | Sequence too long (>800) or contains non-standard amino acids | Switch to Chai-1; truncate to domain of interest if known |
 | `fix_pdb` fails on specific residues | Non-standard residues, missing atoms, or corrupt PDB format | Re-download structure; try with `replace_nonstandard=True`; if still fails, manually remove problematic residues and note the gap |
 | AlphaFold structure has very low pLDDT in binding region | Disordered region or poor prediction | Search for experimental structure; consider whether the task is feasible for this target |
 

@@ -1,9 +1,7 @@
 ---
 name: molclaw-peptide-protein-binder-design
 description: >
-  Design peptides and protein binders targeting a specific protein. Uses EvoBind for de novo
-  peptide design, ProteinMPNN for sequence optimization, Chroma for protein binder scaffold
-  generation, and multi-layer independent validation.
+  Evaluate supplied peptides and protein binders with the available public services.
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -21,6 +19,8 @@ metadata:
 
 # Peptide and Protein Binder Design Workflow
 
+> The current public catalog has no EvoBind tool. De novo peptide design through that tool is unavailable.
+
 ## Applicability
 
 **Use this skill when:** Designing peptides or protein binders that must bind a specific target protein at a defined site.
@@ -32,68 +32,19 @@ metadata:
 | Input | Source | Required? |
 |-------|--------|-----------|
 | Target protein structure | Skill 1 `prepared_pdb` | Yes |
-| Target protein sequence | Skill 1 `fasta_path` | Yes (for EvoBind) |
 | Binding site residues | User or Skill 1 pocket detection | Recommended |
 | Numbering scheme info | Skill 1 `numbering_scheme` | Required (for residue mapping) |
 
 ## Scene Classification
 
-**Scene A: De novo targeted peptide design (8–20 residues).** Core tool: `evobind_tool`.
 
-**Scene B: Known peptide optimization.** Core tools: `proteinmpnn_tool` + `pepinvent_peptide_sampling_by_peptide`.
+**Scene B: Known peptide optimization.** Core tools: `proteinmpnn_tool` + `generate_peptide_by_peptide`.
 
 **Scene C: Protein binder design (> 50 residues).** Core tools: Chroma (`chroma_monomer` / `chroma_complex` / `chroma_symmetry`) → `proteinmpnn_tool`. See L1 skill `molclaw-chroma-toolkit` for which Chroma tool to use.
 
 ## Residue Numbering Pre-Check (L3 Principle 17 — Execute Before Any Design)
 
 **If the task specifies target binding site residues by number:** Immediately determine which numbering scheme those numbers use (usually UniProt or literature), and establish the mapping to the structure's numbering scheme. Record in `run_log.md`. All subsequent references to binding site residues must use the structure's numbering when calling tools, and the task's numbering when reporting results.
-
-## Scene A: EvoBind Peptide Design
-
-### Step 1: Prepare Target FASTA
-Extract the target protein sequence from Skill 1 output. Write to a FASTA file.
-
-<!-- NEW: Optional LR known binding motif retrieval -->
-### Optional: Known Binding Motif Retrieval (if LR tools are available)
-
-Before defining the binding region, search for experimentally characterized protein-protein interactions at the target interface:
-
-1. PubMed search: `"[target name] protein-protein interaction interface peptide"` (retmax=10)
-2. Note: known hotspot residues, binding motifs, solved co-crystal structures with peptide ligands
-3. If known peptide binders exist, retrieve their sequences for comparison with designed peptides after Step 4
-4. Key findings inform `target_residues` selection in Step 2 — literature-reported interface hotspots can supplement or validate computational pocket/hotspot predictions
-5. Record in `run_log.md`: `[LR] Known PPI motifs for [target]: [summary with PMID]`
-
-**If LR tools are not available**, skip this step. Rely on computational methods (FoldX, fpocket, MMPBSA decomposition) for binding region definition.
-
-### Step 2: Define Binding Region
-`target_residues` defines where the peptide should bind. Sources (in priority order):
-- User-specified residue range (highest priority) — **translate to structure numbering if needed**
-- PPI interface hotspot residues (from Skill 6 per-residue decomposition)
-- FoldX AlaScan interface hotspot residues: run `foldx_tool mode=alascan` with `chains` on a known complex structure → select residues with ΔΔG(Ala) > 1.0 kcal/mol as target_residues (faster than MMPBSA, minutes vs hours)
-- fpocket/P2Rank pocket residue list
-- `"all"` — search the full surface (slower)
-
-### Step 3: Execute EvoBind
-
-| Parameter | Conservative | Standard (default) | Aggressive |
-|-----------|-------------|-------------------|------------|
-| `peptide_length` | 8–10 | 12 | 15–20 |
-| `num_designs` | 5 | 10 | 20 |
-| `num_iterations` | 50 | 100 | 200 |
-| `cyclic` | False | False | True |
-
-### Step 4: Initial Screening
-
-Sort by ipTM: > 0.8 = high confidence; 0.6–0.8 = moderate; < 0.6 = low. Select candidates with ipTM > 0.6.
-
-**⚠ COUNT GATE (L3 Principle 11):** Verify the actual number of designs returned:
-```
-EvoBind output verification:
-- Requested: num_designs = 20
-- Actual designs returned: [count from output file]
-- Designs with ipTM > 0.6: [count]
-```
 
 ## Scene C: Protein Binder Design (Full Sub-Workflow)
 
@@ -116,7 +67,6 @@ For each scaffold, call `proteinmpnn_tool`:
 
 ### Validation Layer 1: Chai-1 Independent Structure Prediction (L3 Principle 9)
 
-**Why this is mandatory:** EvoBind's ipTM is a design score, not an independent prediction.
 
 Call `chai1_predict` with `mode="sequence"`, providing both target and designed sequences:
 ```
@@ -133,13 +83,7 @@ samples=5
 ### Mandatory Chai-1 Structure Download (L3 Principle 14 — CRITICAL)
 
 **Download the predicted complex structure** from Chai-1 output:
-```python
-response = await client.session.call_tool(
-    "server_file_to_base64",
-    arguments={"file_path": chai1_result["output_structure"]}
-)
-# Save as stepNN_chai1_complex.pdb/cif
-```
+For each returned Model-service artifact path, use `download_file_from_server_scp` on DrugSDA-Model and GET the returned `download_url`. Save the bytes in the local workspace and verify the file before continuing. See `molclaw-file-transfer` for transfer limits.
 **This is a Category A file — essential for downstream interaction analysis, user verification, and visualization.**
 
 ### Validation Layer 2: HDOCK Docking Verification
@@ -151,15 +95,7 @@ If both target 3D structure and binder/peptide monomer structure are available:
 ### Mandatory HDOCK Structure Download (L3 Principle 14)
 
 **Download the HDOCK docked complex PDB:**
-```python
-hdock_complex = hdock_result["output_files"]["best_model_pdb"]
-hdock_partner_chain = hdock_result["partner_chains"][0]
-response = await client.session.call_tool(
-    "server_file_to_base64",
-    arguments={"file_path": hdock_complex}
-)
-# Save as stepNN_hdock_complex.pdb
-```
+For each returned Model-service artifact path, use `download_file_from_server_scp` on DrugSDA-Model and GET the returned `download_url`. Save the bytes in the local workspace and verify the file before continuing. See `molclaw-file-transfer` for transfer limits.
 
 ### Validation Layer 3: Interface Interaction Analysis (interaction-visualizer — PRIMARY)
 
@@ -212,7 +148,7 @@ Interpretation: interaction_energy < −5 kcal/mol suggests a stable interface. 
 
 ### Validation Layer 4: Sequence Property Assessment
 
-Call `calculate_protein_sequence_properties`:
+Call `calc_protein_sequence_properties`:
 - Instability index < 40 → likely stable
 - GRAVY: negative → better solubility
 
@@ -232,7 +168,6 @@ Label these as "qualitative assessment based on sequence features (agent analysi
 
 ### Iteration schedule:
 
-**Round 1 (Exploration):** EvoBind with `num_designs=20, num_iterations=50`. Select ipTM > 0.6. Chai-1 validation on these.
 - **⚠ Verify actual design count from output file.**
 - **Download all Chai-1 complex structures.**
 
@@ -264,16 +199,11 @@ Before writing any round summary:
 
 | Failure | Likely cause | Recovery |
 |---------|-------------|----------|
-| All EvoBind designs ipTM < 0.5 | Challenging target surface | Increase length to 15–20; try cyclic; try different target_residues |
 | Chai-1 places peptide at wrong site | Sequence ambiguous about location | Redesign with more iterations |
 | HDOCK gives very weak scores | Peptide doesn't fold alone | Expected; rely more on Chai-1 ipTM |
 | Interaction residue IDs don't match task | Numbering mismatch (`--resid_offset` wrong) | **Recompute offset; check `rec_resid_mapped` column** |
 
 ## Quality Gates (Active Checkpoints)
-
-**CHECKPOINT after EvoBind design:**
-- [ ] Design count verified from output file (not from requested count)
-- [ ] ipTM scores recorded from actual tool returns
 
 **CHECKPOINT after each validation layer:**
 - [ ] Chai-1 complex structure downloaded and verified

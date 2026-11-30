@@ -18,27 +18,24 @@ Use the exact tool name and parameter schema exposed by the current harness. Too
 
 The description of tool *fix_pdb*.
 
-```tex
-Repair a PDB or mmCIF structure using PDBFixer, optionally clean or model missing parts, write the repaired PDB (unless `dry_run`), and return topology counts.
-Args:
-    input_path (str): Path to the source PDB or mmCIF file to repair.
-    output_path (str|None): Optional output file path for the repaired PDB. If omitted the tool writes to a run-specific folder.
-    add_hydrogens (bool): Add missing hydrogens after filling atoms (default: False).
-    ph (float): pH value used when adding hydrogens (default: 7.0).
-    remove_heterogens (bool): Remove heterogens/ligands (keeps waters unless `remove_water` True).
-    remove_water (bool): Remove water molecules (default: False).
-    replace_nonstandard (bool): Replace nonstandard residues with standard counterparts (default: False).
-    keep_chains (List[str]|None): If provided, retain only these chain IDs.
-    add_missing_residues (bool): Attempt to model missing residues before filling atoms (default: False).
-    dry_run (bool): Validate operations without writing the repaired file (default: False).
-Return:
-    status (str): 'success' or 'error'.
-    msg (str): Human-readable summary or error message.
-    output_dir (str|None): Run-specific directory under tool_result/pdbfixer_result.
-    output_file (str|None): Path to the repaired PDB file (None for dry runs or on error).
-    atom_count (int|None): Total atoms in the repaired topology when available.
-    residue_count (int|None): Total residues in the repaired topology when available.
-    chain_count (int|None): Total chains in the repaired topology when available.
+```text
+用 PDBFixer 修复蛋白结构（补原子/氢、处理非标准残基等）。
+
+        对接前处理的等价写法：
+        fix_pdb(path, keep_heterogens="none", add_atoms="hydrogen", ph=7.0)
+
+        Args:
+            pdb_file_path: 输入 PDB/mmCIF 路径。
+            output_file: 输出路径；None 自动生成到 workspace/pdbfixer。
+            keep_heterogens: 杂原子保留策略 none/water/all。
+            add_atoms: 补原子策略 all/heavy/hydrogen/none。
+            replace_nonstandard: 是否替换非标准残基。
+            add_residues: 是否补全缺失残基（可能显著变慢）。
+            ph: 补氢 pH，范围 [0, 14]。
+            timeout: 子进程超时秒数；None 使用 MOLCLAW_PDBFIXER_TIMEOUT。
+
+        Returns:
+            统一 envelope；fix_pdb_file_path 为输出文件。
 ```
 
 How to use tool *fix_pdb* :
@@ -47,38 +44,35 @@ How to use tool *fix_pdb* :
 response = await client.session.call_tool(
     "fix_pdb",
     arguments={
-        "input_path": "/path/to/input.pdb",
-        "output_path": None,
-        "add_hydrogens": True,
+        "pdb_file_path": "/path/to/input.pdb",
+        "output_file": None,
+        "keep_heterogens": "none",
+        "add_atoms": "hydrogen",
+        "replace_nonstandard": True,
+        "add_residues": False,
         "ph": 7.0,
-        "remove_heterogens": False,
-        "remove_water": False,
-        "replace_nonstandard": False,
-        "keep_chains": None,
-        "add_missing_residues": False,
-        "dry_run": True,
     }
 )
 result = client.parse_result(response)
-output_file = result.get("output_file")
+output_file = result.get("fix_pdb_file_path")
 
 ```
 
 #### Example parameter sets
 
 ```python
-# 1) Main mode: basic repair with hydrogens added (dry-run for validation)
+# 1) Main mode: basic repair with hydrogens added
 {
-    "input_path": "/path/to/input.pdb",
-    "add_hydrogens": True,
-    "dry_run": True
+    "pdb_file_path": "/path/to/input.pdb",
+    "add_atoms": "hydrogen"
 }
 
-# 2) Variant mode: keep specific chains and remove waters, write output
+# 2) Variant mode: keep waters and heterogens, write explicit output
 {
-    "input_path": "/path/to/input.pdb",
-    "keep_chains": ["A", "B"],
-    "remove_water": True,
-    "dry_run": False
+    "pdb_file_path": "/path/to/input.pdb",
+    "keep_heterogens": "all",
+    "output_file": "/path/to/repaired.pdb"
 }
 ```
+
+Schema migration note (old → new): `input_path`→`pdb_file_path` (required); `add_hydrogens`/`remove_water`/`remove_heterogens` booleans replaced by `add_atoms` (all/heavy/hydrogen/none) and `keep_heterogens` (none/water/all); `add_missing_residues`→`add_residues`; `keep_chains` and `dry_run` removed; `replace_nonstandard` now defaults to True; result path field is `fix_pdb_file_path` (also listed in `files`).

@@ -1,6 +1,6 @@
 ---
 name: molclaw-admet
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__pred_mol_admet`. Predict the ADMET (absorption, distribution, metabolism, excretion, and toxicity) properties of the input molecules."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__predict_admet`. Predict the ADMET (absorption, distribution, metabolism, excretion, and toxicity) properties of the input molecules."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -12,25 +12,28 @@ metadata:
 
 Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
 
-The description of tool *pred_mol_admet*.
+The description of tool *predict_admet*.
 
-```tex
-Predict the ADMET (absorption, distribution, metabolism, excretion, and toxicity) properties of the input molecules from smiles list or file.
-Args:
-    smiles_list (List[str]): Required list of input SMILES strings; pass [] when using smiles_file
-    smiles_file (str): Required path to a TXT/CSV SMILES file; pass '' when using smiles_list
-Return:
-    status (str): success/error
-    msg (str): message
-    json_content (List[Dcit]): List of dict, each containing the keys 'smiles', 'physicochemical', 'druglikeness' and 'admet_predictions', where 'admet_predictions' includes over 90 key-value pairs representing various molecular properties 
-    json_file (str): Path to the json file saving the ADMET prediction results
+```text
+预测 41 项 ADMET 属性 + DrugBank 百分位 + 8 项 RDKit 理化性质。
+
+        Args:
+            smiles_list: SMILES 列表（与 smiles_file 二选一）。
+            smiles_file: SMILES 文件路径（.txt 每行一个或 .csv 含 smiles 列）。
+            include_content: 是否在响应中返回完整 json_content。
+                结果很大时建议设 False，仅从 files 下载 JSON。
+            output_dir: 输出目录；相对路径放到 MCP workspace 下。
+
+        Returns:
+            统一 envelope；json_content（可选）、json_file、n_input、
+            n_predicted。依赖 admet_ai、pandas、rdkit。
 ```
 
-How to use tool *pred_mol_admet* :
+How to use tool *predict_admet* :
 
 ```python
 response = await client.session.call_tool(
-    "pred_mol_admet",
+    "predict_admet",
     arguments={
         "smiles_list": smiles_list,
         "smiles_file": ''

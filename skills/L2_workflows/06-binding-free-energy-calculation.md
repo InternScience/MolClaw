@@ -88,21 +88,7 @@ This step builds the simulation system, runs energy minimization, equilibration 
 | `md.log` | Simulation log | B — SHOULD download |
 | `md.edr` | Energy data | B — SHOULD download |
 
-```python
-# Download ALL files from MD output directory
-import os, base64
-for filename in os.listdir(output_dir):
-    filepath = os.path.join(output_dir, filename)
-    response = await client.session.call_tool(
-        "server_file_to_base64",
-        arguments={"file_path": filepath}
-    )
-    dl = client.parse_result(response)
-    local_path = f"step{N}_md_{filename}"
-    with open(local_path, "wb") as f:
-        f.write(base64.b64decode(dl["base64_string"]))
-    assert os.path.getsize(local_path) > 0, f"Download failed: {local_path}"
-```
+For each returned Model-service artifact path, use `download_file_from_server_scp` on DrugSDA-Model and GET the returned `download_url`. Save the bytes in the local workspace and verify the file before continuing. See `molclaw-file-transfer` for transfer limits.
 
 **⚠ The MD simulation step is NOT considered complete until ALL output files have been downloaded and verified.**
 
@@ -140,7 +126,7 @@ Download ALL visualization outputs:
 ```python
 # List and download all image files from analysis output
 for img_file in analysis_output_images:  # PNG, SVG, PDF, TIFF, JPG
-    # ... download via server_file_to_base64, save locally
+    # ... download via download_file_from_server, save locally
 ```
 
 <!-- NEW: Optional LR experimental binding energy retrieval -->

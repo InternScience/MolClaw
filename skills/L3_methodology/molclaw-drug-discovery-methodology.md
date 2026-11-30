@@ -54,7 +54,7 @@ The core logic of drug discovery is a funnel — progressively narrowing a large
 
 **Tier 1 (seconds per molecule): physicochemical property and drug-likeness filtering.** Use the RDKit descriptor suite and drug-likeness tools to eliminate obviously unqualified molecules. Typical elimination rate: 20–40%.
 
-**Tier 2 (seconds to minutes per molecule): docking assessment.** Use QuickVina2-GPU or KarmaDock to evaluate geometric complementarity with the target. Note that docking scores are ranking tools, not absolute affinities. Docking box dimensions must be at least 25 Å per axis (see Chapter 5, Principle 18).
+**Tier 2 (seconds to minutes per molecule): docking assessment.** Use QuickVina or KarmaDock to evaluate geometric complementarity with the target. Note that docking scores are ranking tools, not absolute affinities. Docking box dimensions must be at least 25 Å per axis (see Chapter 5, Principle 18).
 
 **Tier 3 (minutes per molecule): multi-dimensional rescoring.** Use at least two of EquiScore rescoring, interaction analysis (interaction-visualizer preferred; ProLIF for batch/trajectory), and Boltz-2 affinity prediction to cross-validate docking results. Candidates ranked consistently across methods are more trustworthy.
 
@@ -190,7 +190,7 @@ Do not defer all verification to the final report. Perform self-audits continuou
 | ADMET probabilities | Must be in [0, 1] | Re-run tool; if persistent, flag as tool error |
 | Molecular weight | Must be consistent with molecular formula | Re-compute; check SMILES parsing |
 | Generated molecule count | Must be ≥ 1 | Retry generation with different parameters |
-| SMILES validity | All output SMILES must pass `is_valid_smiles` | Remove invalid entries; count remaining |
+| SMILES validity | All output SMILES must pass `validate_smiles` | Remove invalid entries; count remaining |
 | Output file existence | Downloaded file must have size > 0 | Re-download; if persistent, flag as tool error |
 | Structure prediction confidence | pLDDT > 60 (usable), ipTM > 0.4 (complex) | Flag low-confidence predictions in report |
 
@@ -242,7 +242,7 @@ All quantitative results in the report MUST originate from actual tool computati
 
 ### Principle 14: Mandatory Collection of ALL Structure Files
 
-Every molecular structure file generated during execution — whether it is an intermediate processing artifact or a final result — MUST be downloaded from the SCP server to the local workspace using the file-transfer skill (`server_file_to_base64` → local decode and save). The guiding principle is **over-download rather than under-download.**
+Every molecular structure file generated during execution — whether it is an intermediate processing artifact or a final result — MUST be downloaded from the SCP server to the local workspace using the file-transfer skill (`download_file_from_server` → local decode and save). The guiding principle is **over-download rather than under-download.**
 
 **Structure file formats to collect:** PDB, PDBQT, SDF, MOL2, CIF, GRO, XTC, DCD, NC, TRR, PSF, PRM, TOP, TPR.
 
@@ -250,7 +250,7 @@ Every molecular structure file generated during execution — whether it is an i
 
 | Tool Category | Specific Tools | Structure Output Fields to Download |
 |--------------|----------------|-------------------------------------|
-| Molecular docking | QuickVina, KarmaDock, EquiScore-docking | QuickVina `docking_file` (PDBQT); KarmaDock `key_files.pose_sdf_files`; EquiScore `predictions_path` plus pose inputs |
+| Molecular docking | QuickVina, KarmaDock, EquiScore-docking | QuickVina `output_file` (PDBQT); KarmaDock `key_files.pose_sdf_files`; EquiScore `predictions_path` plus pose inputs |
 | Binding affinity prediction | Boltz-2 | `complex_cif_file` (protein–ligand complex CIF) |
 | Protein structure prediction | ESMFold | Predicted PDB file |
 | Complex structure prediction | Chai-1 | Predicted complex PDB/CIF files |
@@ -270,7 +270,7 @@ import base64
 
 server_path = result["output_file"]  # or "complex_cif_file", "docking_res_file", etc.
 response = await client.session.call_tool(
-    "server_file_to_base64",
+    "download_file_from_server",
     arguments={"file_path": server_path}
 )
 dl = client.parse_result(response)
@@ -427,7 +427,7 @@ For all grid-based molecular docking methods (QuickVina, AutoDock Vina, and anal
 | 1 (initial) | max(25, detected_pocket_size) | Standard attempt |
 | 2 | 30 Å | First retry on failure |
 | 3 | 40 Å | Second retry |
-| 4 | 47.625 Å | Third retry; current QuickVina2-GPU maximum |
+| 4 | 47.625 Å | Third retry |
 | 5 (fallback) | — | Switch to the deployed alternative method (KarmaDock) |
 
 Log every retry attempt (box size used, outcome) in `run_log.md`.
@@ -464,9 +464,8 @@ The central challenge of protein and peptide design is the triangular relationsh
 
 **General principles for all protein/peptide design tasks:**
 
-Determining the binding site is paramount; experimental data or literature-reported interface information should be used preferentially. After peptide design with EvoBind, independent validation with Chai-1 is mandatory — EvoBind's ipTM is a design score, not an independent prediction, and requires third-party confirmation. After protein sequence design with ProteinMPNN, a self-consistency check is mandatory — predict the structure of the designed sequence using ESMFold and verify that it is consistent with the design backbone. Peptide drugs require special attention to stability (protease degradation), membrane permeability, and immunogenicity, which are not fully covered by standard ADMET tools and must be discussed qualitatively in the report based on sequence features.
+Determining the binding site is paramount; experimental data or literature-reported interface information should be used preferentially. After protein sequence design with ProteinMPNN, a self-consistency check is mandatory — predict the structure of the designed sequence using ESMFold and verify that it is consistent with the design backbone. Peptide drugs require special attention to stability (protease degradation), membrane permeability, and immunogenicity, which are not fully covered by standard ADMET tools and must be discussed qualitatively in the report based on sequence features.
 
-**Iteration in peptide and protein design:** Round 1 uses EvoBind or ProteinMPNN for initial design, followed by Chai-1 validation to select candidates with ipTM above 0.6. Round 2 performs ProteinMPNN sequence optimization on the best candidates, fixing key residues. Round 3 uses interaction-visualizer (peptide mode) to analyze interface interactions, identifies positions amenable to improvement, and re-optimizes. If needed, cyclization (cyclic=True) or peptide length adjustment may be attempted.
 
 **Specialized strategy: thermostability enhancement with binding interface preservation.**
 

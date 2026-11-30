@@ -1,6 +1,6 @@
 ---
 name: molclaw-smiles-fg-editor
-description: Edit molecular structures in SMILES notation by adding, deleting, or replacing functional groups. Use this skill whenever the user asks to modify a molecule's SMILES by manipulating functional groups (e.g., "delete hydroxyl", "add nitrile", "replace amine with carboxyl"). This skill prevents the most common error: treating the same atom pattern (like -OH) as one functional group when it actually represents different groups depending on chemical context.
+description: "Edit molecular structures in SMILES notation by adding, deleting, or replacing functional groups. Use this skill whenever the user asks to modify a molecule's SMILES by manipulating functional groups (e.g., \"delete hydroxyl\", \"add nitrile\", \"replace amine with carboxyl\"). This skill prevents the most common error: treating the same atom pattern (like -OH) as one functional group when it actually represents different groups depending on chemical context."
 license: MIT license
 metadata:
     skill-author: PJLab

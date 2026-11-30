@@ -1,6 +1,6 @@
 ---
 name: molclaw-prolif-tool
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__prolif_docking`, `mcp__molclaw-scp__prolif_md`, `mcp__molclaw-scp__prolif_pdb`, `mcp__molclaw-scp__prolif_protein_protein`. Unified ProLIF analysis skill covering MD trajectories, docking poses, single complex structures, and protein-protein interfaces."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__prolif_docking`, `mcp__molclaw-model__prolif_md`, `mcp__molclaw-model__prolif_pdb`, `mcp__molclaw-model__prolif_protein_protein`. Unified ProLIF analysis skill covering MD trajectories, docking poses, single complex structures, and protein-protein interfaces."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -39,29 +39,27 @@ The description of tool *prolif_md*.
 ```text
 Compute ProLIF fingerprints for an MD trajectory and return standardized summary metrics.
 Args:
-    topology_path (str): Path to the topology file (e.g., .psf, .pdb, .prmtop).
-    trajectory_path (str): Path to the trajectory file to analyze.
-    ligand_selection (str): Selection string identifying ligand atoms.
-    protein_selection (str): Selection string for protein atoms. Default: 'protein'.
-    interactions (List[str]|None): Optional interaction types to compute (e.g., Hydrophobic, HBDonor).
-    count (bool): If True, compute interaction counts instead of fingerprints. Default: False.
-    vicinity_cutoff (float|None): Optional distance cutoff for vicinity interactions.
-    params_json (str|None): Optional JSON parameter file path for ProLIF interaction settings.
-    start (int|None): Optional start frame index.
-    stop (int|None): Optional stop frame index (exclusive).
-    step (int|None): Optional frame stride.
-    residues (List[str]|None): Optional explicit residue list to include.
-    all_residues (bool): If True, include all residues in analysis. Default: False.
+    topology_path (str): Path to the system topology file (.psf/.pdb/.prmtop) (required)
+    trajectory_path (str): Path to the trajectory file to analyze (required)
+    ligand_selection (str): Selection string identifying ligand atoms (required)
+    protein_selection (str): Selection string for protein atoms (default: 'protein')
+    interactions (List[str]|None): Optional list of interaction types to compute (e.g., ['hb', 'hydrophobic'])
+    count (bool): If True, compute counts instead of binary fingerprints (default: False)
+    vicinity_cutoff (float|None): Optional distance cutoff for vicinity-based interactions
+    params_json (str|None): Path or JSON string with additional ProLIF parameters
+    start/stop/step (int|None): Optional frame slicing parameters for trajectory
+    residues (List[str]|None): Optional specific residue list to include in analysis
+    all_residues (bool): If True, include all residues regardless of selection (default: False)
 Return:
-    status (str): 'success' or 'error'.
-    msg (str): Human-readable summary or error message.
-    command (str): The executed command label ('md').
-    output_dir (str|None): Run-specific directory under tool_result/prolif_result.
-    output_file (str|None): Path to the generated CSV file.
-    n_frames (int|None): Number of processed frames.
-    n_interactions (int|None): Number of interaction columns in output.
-    frequent_interactions (List[dict]|None): High-frequency interactions (>30%) with keys 'interaction' and 'frequency'.
-    result_summary (dict|None): Full summary dictionary from the wrapper.
+    status (str): 'success' or 'error'
+    msg (str): Human-readable summary or error message
+    command (str): The subcommand executed ('md')
+    output_dir (str|None): Run-specific directory under tool_result/prolif_result
+    output_file (str|None): Path to the generated CSV file containing fingerprints or counts
+    n_frames (int|None): Number of frames processed from the trajectory
+    n_interactions (int|None): Number of unique interaction types detected
+    frequent_interactions (List[dict]|None): High-frequency interactions (>30%) with 'interaction' and 'frequency' keys
+    result_summary (dict|None): Full summary dict captured from the underlying ProLIF CLI
 ```
 
 How to use tool *prolif_md* :
@@ -117,24 +115,24 @@ The description of tool *prolif_docking*.
 ```text
 Summarize docking poses with ProLIF and return a CSV of interaction fingerprints plus summary metrics.
 Args:
-    protein_path (str): Path to the receptor protein structure.
-    ligand_paths (List[str]): List of ligand pose files.
-    ligand_format (str): Ligand format identifier (e.g., 'sdf', 'mol2', 'pdbqt').
-    template_smiles (str|None): Optional template SMILES; required when ligand_format is 'pdbqt'.
-    interactions (List[str]|None): Optional interaction types to compute.
-    count (bool): If True, compute interaction counts instead of fingerprints. Default: False.
-    vicinity_cutoff (float|None): Optional distance cutoff for vicinity interactions.
-    params_json (str|None): Optional JSON parameter file path for ProLIF interaction settings.
+    protein_path (str): Path to the receptor protein file used for docking analysis (required)
+    ligand_paths (List[str]): List of ligand file paths to summarize (required)
+    ligand_format (str): Format of ligand files, e.g., 'sdf', 'mol2', 'pdb' (required)
+    template_smiles (str|None): Optional template SMILES to align or filter ligands
+    interactions (List[str]|None): Optional subset of interaction types to compute
+    count (bool): If True, compute interaction counts rather than binary fingerprints (default: False)
+    vicinity_cutoff (float|None): Optional distance cutoff for vicinity interactions
+    params_json (str|None): Extra ProLIF parameters as JSON string or file path
 Return:
-    status (str): 'success' or 'error'.
-    msg (str): Human-readable summary or error message.
-    command (str): The executed command label ('docking').
-    output_dir (str|None): Run-specific directory under tool_result/prolif_result.
-    output_file (str|None): Path to the produced CSV summary file.
-    n_frames (int|None): Number of processed frames where applicable.
-    n_interactions (int|None): Number of interaction columns in output.
-    frequent_interactions (List[dict]|None): High-frequency interactions (>30%) with keys 'interaction' and 'frequency'.
-    result_summary (dict|None): Full summary dictionary from the wrapper.
+    status (str): 'success' or 'error'
+    msg (str): Human-readable summary or error message
+    command (str): The subcommand executed ('docking')
+    output_dir (str|None): Run-specific directory under tool_result/prolif_result
+    output_file (str|None): Path to the produced CSV summary file
+    n_frames (int|None): Number of frames processed (if applicable)
+    n_interactions (int|None): Number of interaction types observed across poses
+    frequent_interactions (List[dict]|None): High-frequency interactions (>30%)
+    result_summary (dict|None): Full summary dict from the underlying ProLIF CLI
 ```
 
 How to use tool *prolif_docking* :
@@ -186,25 +184,25 @@ key_output = result["output_file"]
 The description of tool *prolif_pdb*.
 
 ```text
-Analyze a single complex structure and return ProLIF interaction fingerprints or counts with summary metrics.
+Analyze a single PDB complex and return interaction fingerprints and summary metrics.
 Args:
-    structure_path (str): Path to the complex structure file (commonly PDB).
-    ligand_selection (str): Selection string identifying ligand atoms.
-    protein_selection (str): Selection string for protein atoms. Default: 'protein'.
-    interactions (List[str]|None): Optional interaction types to compute.
-    count (bool): If True, compute interaction counts instead of fingerprints. Default: False.
-    vicinity_cutoff (float|None): Optional distance cutoff for vicinity interactions.
-    params_json (str|None): Optional JSON parameter file path for ProLIF interaction settings.
+    structure_path (str): Path to the complex PDB/file to analyze (required)
+    ligand_selection (str): Selection string identifying ligand atoms (required)
+    protein_selection (str): Selection string for protein atoms (default: 'protein')
+    interactions (List[str]|None): Optional list of interaction types to compute
+    count (bool): If True, return counts instead of binary fingerprints (default: False)
+    vicinity_cutoff (float|None): Optional distance cutoff for vicinity interactions
+    params_json (str|None): Extra configuration for ProLIF as JSON or path
 Return:
-    status (str): 'success' or 'error'.
-    msg (str): Human-readable summary or error message.
-    command (str): The executed command label ('pdb').
-    output_dir (str|None): Run-specific directory under tool_result/prolif_result.
-    output_file (str|None): Path to the produced CSV file.
-    n_frames (int|None): Number of processed frames (typically 1 for static structures).
-    n_interactions (int|None): Number of interaction columns in output.
-    frequent_interactions (List[dict]|None): High-frequency interactions (>30%) with keys 'interaction' and 'frequency'.
-    result_summary (dict|None): Full summary dictionary from the wrapper.
+    status (str): 'success' or 'error'
+    msg (str): Human-readable summary or error message
+    command (str): The subcommand executed ('pdb')
+    output_dir (str|None): Run-specific directory under tool_result/prolif_result
+    output_file (str|None): Path to the produced CSV file with interaction data
+    n_frames (int|None): Number of frames processed (if applicable, usually 1 for PDB)
+    n_interactions (int|None): Number of interaction types observed
+    frequent_interactions (List[dict]|None): High-frequency interactions (>30%)
+    result_summary (dict|None): Full summary dict from the underlying ProLIF CLI
 ```
 
 How to use tool *prolif_pdb* :
@@ -247,29 +245,27 @@ key_output = result["output_file"]
 The description of tool *prolif_protein_protein*.
 
 ```text
-Analyze a protein-protein trajectory and return interaction fingerprints or counts with summary metrics.
+Analyze a protein–protein trajectory and return interaction fingerprints or counts with summary metrics.
 Args:
-    topology_path (str): Path to the system topology file.
-    trajectory_path (str): Path to the trajectory file.
-    selection_a (str): Selection string for partner A.
-    selection_b (str): Selection string for partner B.
-    interactions (List[str]|None): Optional interaction types to compute.
-    count (bool): If True, compute interaction counts instead of fingerprints. Default: False.
-    vicinity_cutoff (float|None): Optional distance cutoff for vicinity interactions.
-    params_json (str|None): Optional JSON parameter file path for ProLIF interaction settings.
-    start (int|None): Optional start frame index.
-    stop (int|None): Optional stop frame index (exclusive).
-    step (int|None): Optional frame stride.
+    topology_path (str): Path to the system topology file (required)
+    trajectory_path (str): Path to the trajectory file to analyze (required)
+    selection_a (str): Selection string for the first protein partner (required)
+    selection_b (str): Selection string for the second protein partner (required)
+    interactions (List[str]|None): Optional interaction types to compute (e.g., ['hb', 'saltbridge'])
+    count (bool): If True, compute counts rather than binary fingerprints (default: False)
+    vicinity_cutoff (float|None): Optional distance cutoff for interaction vicinity
+    params_json (str|None): Extra configuration for ProLIF as JSON or path
+    start/stop/step (int|None): Optional frame slicing parameters for trajectory analysis
 Return:
-    status (str): 'success' or 'error'.
-    msg (str): Human-readable summary or error message.
-    command (str): The executed command label ('protein-protein').
-    output_dir (str|None): Run-specific directory under tool_result/prolif_result.
-    output_file (str|None): Path to the generated CSV file.
-    n_frames (int|None): Number of processed frames.
-    n_interactions (int|None): Number of interaction columns in output.
-    frequent_interactions (List[dict]|None): High-frequency interactions (>30%) with keys 'interaction' and 'frequency'.
-    result_summary (dict|None): Full summary dictionary from the wrapper.
+    status (str): 'success' or 'error'
+    msg (str): Human-readable summary or error message
+    command (str): The subcommand executed ('protein-protein')
+    output_dir (str|None): Run-specific directory under tool_result/prolif_result
+    output_file (str|None): Path to the generated CSV results file
+    n_frames (int|None): Number of frames processed from the trajectory
+    n_interactions (int|None): Number of interaction types observed between partners
+    frequent_interactions (List[dict]|None): High-frequency interactions (>30%)
+    result_summary (dict|None): Full summary dict from the underlying ProLIF CLI
 ```
 
 How to use tool *prolif_protein_protein* :
