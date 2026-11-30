@@ -10,29 +10,27 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
-The description of tool *generate_linker_by_warheads*.
+### `generate_linker_by_warheads`
 
-```text
-用两个 warhead 片段设计连接子（LinkInvent）。
+Design linkers from two warhead fragments (LinkInvent).
 
-        Args:
-            warheads: 两个含 '*' 连接点的片段，用 '|' 分隔，如
-                "*c1ccc(O)cc1|*N1CCNCC1"。
-            n: 生成数量。
-            filter_preset: none/minimal/default/strict。
-            lipinski: 是否应用 Lipinski 过滤。
-            min_linker_atoms: linker 最小原子数（0=不限制）。
-            max_linker_atoms: linker 最大原子数（0=不限制）。
-            max_results: 响应中最多返回多少个 SMILES（0=全部）。
+**Arguments**
 
-        Returns:
-            统一 envelope；output_smiles_list（linked_smiles）、
-            n_generated、save_smiles_file。
-```
+- `warheads` — Two fragments with '*' attachment points, separated by '|', e.g. "*c1ccc(O)cc1|*N1CCNCC1".
+- `n` — Number of molecules to generate.
+- `filter_preset` — none/minimal/default/strict.
+- `lipinski` — Apply Lipinski filtering.
+- `min_linker_atoms` — Minimum linker atom count (0 = unlimited).
+- `max_linker_atoms` — Maximum linker atom count (0 = unlimited).
+- `max_results` — Maximum SMILES returned in the response (0 = all).
 
-How to use tool *generate_linker_by_warheads* :
+**Returns**
+
+Unified envelope; output_smiles_list (linked_smiles), n_generated, save_smiles_file.
+
+**Example call**
 
 ```python
 response = await client.session.call_tool(

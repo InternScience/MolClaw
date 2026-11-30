@@ -10,13 +10,13 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
 ## Usage
 
 ### 1. BioEmu Sampling
 
-The description of tool *run_bioemu*.
+**Tool** `run_bioemu`
 
 ```text
 Generate BioEmu conformational samples for a protein sequence and return run metadata plus key artifacts.
@@ -41,7 +41,7 @@ Return:
     export_pdbs (bool|None): Whether PDB export was requested
 ```
 
-How to use tool *run_bioemu* :
+**Example call**
 
 ```python
 response = await client.session.call_tool(
@@ -80,7 +80,7 @@ key_output = result["run_dir"]
 
 ### 2. BioEmu Structure Extraction
 
-The description of tool *extract_bioemu_structures*.
+**Tool** `extract_bioemu_structures`
 
 ```text
 Extracts per-conformation structures and ensemble metadata from a BioEmu output directory.
@@ -101,7 +101,7 @@ Return:
     exported_individual_count (int): Number of individual PDB files exported.
 ```
 
-How to use tool *extract_bioemu_structures* :
+**Example call**
 
 ```python
 response = await client.session.call_tool(

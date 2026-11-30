@@ -10,25 +10,21 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
-Use tool *list_pdb_chains* to extract protein chains from the repaired pdb file
+### `list_pdb_chains`
 
-Tool description:
+List chains in a PDB that can build polypeptide sequences, with their sequences. Only the first model is read; non-polymer chains are ignored and recorded in ignored_chains.
 
-```tex
-Extract the amino acid sequence of each chain from the PDB file.
-Args:
-    pdb_file_path (str): Path to input pdb file
-Return:
-    status (str): success/error
-    msg (str): message
-    chains (List[dict]): List of dict, each containing the keys 'chain' and 'sequence'.
-        --chain (str): Chain ID
-        --sequence (str): Sequence string
-```
+**Arguments**
 
-Tool usage:
+- `pdb_file_path` — PDB file path.
+
+**Returns**
+
+Unified envelope; chains is [{chain, sequence}].
+
+**Example call**
 
 ```python
 response = await client.session.call_tool(

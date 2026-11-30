@@ -10,13 +10,13 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
 ## Usage
 
 ### 1. KarmaDock Virtual Screening
 
-The description of tool *karmadock_tool*.
+**Tool** `karmadock_tool`
 
 ```text
 Performs protein-ligand virtual screening with KarmaDock for ranking ligands and optionally exporting docked poses.
@@ -61,7 +61,7 @@ Return:
 - Limitation note:
     - KarmaDock is efficient for large-scale prescreening, but pose physical validity can still require downstream docking/MD validation.
 
-How to use tool *karmadock_tool* :
+**Example call**
 
 ```python
 response = await client.session.call_tool(

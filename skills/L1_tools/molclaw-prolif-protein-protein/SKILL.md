@@ -8,7 +8,8 @@ metadata:
 
 # ProLIF Protein-Protein Interface Fingerprinting Skill
 
-Note: 
+## Invocation
+
 - Local files are not directly accessible by the server. Please upload them to the server using `molclaw-file-transfer` before execution. 
 - For PDB file inputs, it is recommended to preprocess them using `molclaw-pdbfixer` before execution.
 - Please refer to skill `molclaw-scp-server` to complete tool invocation.

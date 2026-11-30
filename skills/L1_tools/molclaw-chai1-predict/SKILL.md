@@ -10,13 +10,13 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
 ## Usage
 
 ### 1. Chai-1 Prediction (Sequence/FASTA)
 
-The description of tool *chai1_predict*.
+**Tool** `chai1_predict`
 
 ```text
 Predict protein structures with Chai-1 from sequences or FASTA, run inference (unless dry-run), and return per-model scoring summaries.
@@ -36,7 +36,7 @@ Return:
     best_model (dict|None): Summary of the top-ranked model with keys 'model_idx', 'aggregate_score', and 'cif_path'
 ```
 
-How to use tool *chai1_predict* :
+**Example call**
 
 ```python
 response = await client.session.call_tool(

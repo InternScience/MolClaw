@@ -10,12 +10,12 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
-step 1. Retrieve target protein structure (skip if user already provides PDB).
+**Step 1.** Retrieve target protein structure (skip if user already provides PDB).
 - Use skill `molclaw-protein-structure-retrieve`.
 
-step 2. Optional chain extraction (only if specific chains are required).
+**Step 2.** Optional chain extraction (only if specific chains are required).
 
 ```python
 response = await client.session.call_tool(
@@ -26,7 +26,7 @@ result = client.parse_result(response)
 pdb_path = result["out_file"]
 ```
 
-step 3. Fix receptor structure with PDBFixer.
+**Step 3.** Fix receptor structure with PDBFixer.
 
 ```python
 response = await client.session.call_tool(
@@ -39,7 +39,7 @@ fixed_pdb_path = result["fix_pdb_file_path"]
 
 ## 2. EquiScore-based Ranking Flow
 
-step 4. Drug-likeness filtering.
+**Step 4.** Drug-likeness filtering.
 - Keep molecules satisfying: `QED >= 0.2` and `lipinski_rule_of_5_violations <= 2`.
 - Always compute from returned `result["metrics"]`; do not use manually copied values.
 - Assert `len(metrics) == len(candidate_smiles_list)` before filtering.
@@ -59,7 +59,7 @@ filtered_smiles = [
 ]
 ```
 
-step 5. Build EquiScore docking input.
+**Step 5.** Build EquiScore docking input.
 
 Important:
 - EquiScore needs a docking-result SDF (ligand poses relative to receptor).
@@ -72,7 +72,7 @@ Two valid modes:
 
 The deployed `convert_smiles_to_format` tool accepts SMILES strings or `.smi` files; it does **not** convert an existing docked PDBQT pose. Using it here would regenerate ligand coordinates and lose the receptor-relative pose. Perform the file conversion with a pose-preserving converter such as Open Babel where available, then upload the resulting SDF with `molclaw-file-transfer`. If no such conversion path is available, require an already docked SDF instead of substituting a raw SMILES-derived SDF.
 
-step 6. Run EquiScore pocket extraction first.
+**Step 6.** Run EquiScore pocket extraction first.
 - Transfer the repaired PDB and docking-result SDF to DrugSDA-Model. Use their Model-side paths (`model_receptor`, `model_docking_sdf`) with `equiscore_pocket`.
 - Before first call, verify tool argument names from schema (`list_tools` + `inputSchema`) if uncertain.
 
@@ -92,7 +92,7 @@ pocket_dir = pocket_res["pocket_dir"]
 
 If `split_sdf_count == 0` or `pocket_item_count == 0`, fix docking input first and rerun this step.
 
-step 7. Run EquiScore screening.
+**Step 7.** Run EquiScore screening.
 - Use `molclaw-equiscore-tool` -> `equiscore_screen`.
 
 ```python
@@ -114,7 +114,7 @@ predictions_path = screen_res["predictions_path"]
 score_field = screen_res.get("score_field")
 ```
 
-step 8. Rank and return.
+**Step 8.** Rank and return.
 - Prefer direct CSV read from `predictions_path`.
 - If direct read fails, use `molclaw-file-transfer` (`download_file_from_server`) to fetch CSV and parse locally.
 - Preserve `ligand_to_smiles_map`; do not assume CSV always has a `smiles` column.

@@ -10,35 +10,32 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
 ## Usage
 
 ### 1. PDB Repair
 
-The description of tool *fix_pdb*.
+**Tool** `fix_pdb`
 
-```text
-用 PDBFixer 修复蛋白结构（补原子/氢、处理非标准残基等）。
+Repair a protein structure with PDBFixer (add missing atoms/hydrogens, handle non-standard residues, etc.). Equivalent pre-docking recipe: fix_pdb(path, keep_heterogens="none", add_atoms="hydrogen", ph=7.0)
 
-        对接前处理的等价写法：
-        fix_pdb(path, keep_heterogens="none", add_atoms="hydrogen", ph=7.0)
+**Arguments**
 
-        Args:
-            pdb_file_path: 输入 PDB/mmCIF 路径。
-            output_file: 输出路径；None 自动生成到 workspace/pdbfixer。
-            keep_heterogens: 杂原子保留策略 none/water/all。
-            add_atoms: 补原子策略 all/heavy/hydrogen/none。
-            replace_nonstandard: 是否替换非标准残基。
-            add_residues: 是否补全缺失残基（可能显著变慢）。
-            ph: 补氢 pH，范围 [0, 14]。
-            timeout: 子进程超时秒数；None 使用 MOLCLAW_PDBFIXER_TIMEOUT。
+- `pdb_file_path` — Input PDB/mmCIF path.
+- `output_file` — Output path; None auto-generates under workspace/pdbfixer.
+- `keep_heterogens` — Heterogen retention policy none/water/all.
+- `add_atoms` — Atom addition policy all/heavy/hydrogen/none.
+- `replace_nonstandard` — Whether to replace non-standard residues.
+- `add_residues` — Whether to build missing residues (can be significantly slower).
+- `ph` — Protonation pH for hydrogen addition, range [0, 14].
+- `timeout` — Subprocess timeout seconds; None uses MOLCLAW_PDBFIXER_TIMEOUT.
 
-        Returns:
-            统一 envelope；fix_pdb_file_path 为输出文件。
-```
+**Returns**
 
-How to use tool *fix_pdb* :
+Unified envelope; fix_pdb_file_path is the output file.
+
+**Example call**
 
 ```python
 response = await client.session.call_tool(

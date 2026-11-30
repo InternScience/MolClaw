@@ -10,21 +10,21 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
-The description of tool *validate_protein_sequence*.
+### `validate_protein_sequence`
 
-```text
-校验蛋白质序列是否只包含标准氨基酸（不区分大小写，允许空白和 '*'）。
+Validate that protein sequences contain only standard amino acids (case-insensitive; whitespace and '*' allowed).
 
-        Args:
-            sequences: 待校验的蛋白质序列列表。
+**Arguments**
 
-        Returns:
-            统一 envelope；valid_res 中每项包含 index/sequence/is_valid/reason。
-```
+- `sequences` — List of protein sequences to validate.
 
-How to use tool *validate_protein_sequence* :
+**Returns**
+
+Unified envelope; each item in valid_res contains index/sequence/is_valid/reason.
+
+**Example call**
 
 ```python
 

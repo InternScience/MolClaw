@@ -10,27 +10,25 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
-The description of tool *generate_rgroup_by_scaffold*.
+### `generate_rgroup_by_scaffold`
 
-```text
-在给定骨架上生成 R 基团装饰分子（LibInvent）。
+Generate R-group-decorated molecules on a given scaffold (LibInvent).
 
-        Args:
-            scaffold: 含 R 基团标记的骨架 SMILES，如
-                "c1ccc([*:1])cc1C(=O)N[*:2]"。
-            n: 生成数量。
-            filter_preset: none/minimal/default/strict。
-            lipinski: 是否应用 Lipinski 过滤。
-            max_results: 响应中最多返回多少个 SMILES（0=全部）。
+**Arguments**
 
-        Returns:
-            统一 envelope；output_smiles_list（decorated_smiles）、
-            n_generated、save_smiles_file。
-```
+- `scaffold` — Scaffold SMILES with R-group markers, e.g. "c1ccc([*:1])cc1C(=O)N[*:2]".
+- `n` — Number of molecules to generate.
+- `filter_preset` — none/minimal/default/strict.
+- `lipinski` — Apply Lipinski filtering.
+- `max_results` — Maximum SMILES returned in the response (0 = all).
 
-How to use tool *generate_rgroup_by_scaffold* :
+**Returns**
+
+Unified envelope; output_smiles_list (decorated_smiles), n_generated, save_smiles_file.
+
+**Example call**
 
 ```python
 response = await client.session.call_tool(

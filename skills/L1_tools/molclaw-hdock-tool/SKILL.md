@@ -10,14 +10,14 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
 ## Usage
 
 
 ### 1. HDOCK Protein Docking
 
-The description of tool *hdock_tool*.
+**Tool** `hdock_tool`
 
 ```text
 Run protein-protein/protein-peptide docking with HDOCK from PDB inputs.
@@ -54,7 +54,7 @@ Return:
 - Do not interpret HDOCK score as an absolute binding free energy in kcal/mol. Use it for within-run pose ranking and candidate prioritization.
 - For peptide/protein docking, use `interaction_visualizer` in `peptide` mode on `output_files["best_model_pdb"]` with `partner_chain = result["partner_chains"][0]`. Do not send HDOCK peptide models to `analyze_protein_ligand_interactions`, which is for HETATM small molecules.
 
-How to use tool *hdock_tool* :
+**Example call**
 
 ```python
 response = await client.session.call_tool(

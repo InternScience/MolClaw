@@ -14,12 +14,12 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
 ## Usage
 
 ### 1. Monomer Protein Generation
-The description of tool *chroma_monomer*.
+**Tool** `chroma_monomer`
 
 ```text
 Generates a de novo single-chain protein candidate for exploratory protein design workflows.
@@ -37,7 +37,7 @@ Return:
     output_file (str): Target output structure file path.
 ```
 
-How to use tool *chroma_monomer* :
+**Example call**
 
 ```python
 response = await client.session.call_tool(
@@ -77,7 +77,7 @@ output_file = result["output_file"]
 ```
 
 ### 2. Complex Protein Generation
-The description of tool *chroma_complex*.
+**Tool** `chroma_complex`
 
 ```text
 Generates a multi-chain protein complex candidate for interface and assembly design studies.
@@ -95,7 +95,7 @@ Return:
     output_file (str): Target output structure file path.
 ```
 
-How to use tool *chroma_complex* :
+**Example call**
 
 ```python
 response = await client.session.call_tool(
@@ -135,7 +135,7 @@ output_file = result["output_file"]
 ```
 
 ### 3. Symmetry-Constrained Protein Generation
-The description of tool *chroma_symmetry*.
+**Tool** `chroma_symmetry`
 
 ```text
 Generates a symmetry-constrained protein design candidate for oligomeric architecture exploration.
@@ -157,7 +157,7 @@ Return:
     output_file (str): Target output structure file path.
 ```
 
-How to use tool *chroma_symmetry* :
+**Example call**
 
 ```python
 response = await client.session.call_tool(

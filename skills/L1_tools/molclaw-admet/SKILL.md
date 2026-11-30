@@ -10,26 +10,24 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
-The description of tool *predict_admet*.
+### `predict_admet`
 
-```text
-预测 41 项 ADMET 属性 + DrugBank 百分位 + 8 项 RDKit 理化性质。
+Predict 41 ADMET properties + DrugBank percentiles + 8 RDKit physicochemical properties.
 
-        Args:
-            smiles_list: SMILES 列表（与 smiles_file 二选一）。
-            smiles_file: SMILES 文件路径（.txt 每行一个或 .csv 含 smiles 列）。
-            include_content: 是否在响应中返回完整 json_content。
-                结果很大时建议设 False，仅从 files 下载 JSON。
-            output_dir: 输出目录；相对路径放到 MCP workspace 下。
+**Arguments**
 
-        Returns:
-            统一 envelope；json_content（可选）、json_file、n_input、
-            n_predicted。依赖 admet_ai、pandas、rdkit。
-```
+- `smiles_list` — List of SMILES (mutually exclusive with smiles_file).
+- `smiles_file` — Path to a SMILES file (.txt one per line, or .csv with a smiles column).
+- `include_content` — Whether to return the full json_content in the response. Set False for large results and download the JSON from files instead.
+- `output_dir` — Output directory; relative paths go under the MCP workspace.
 
-How to use tool *predict_admet* :
+**Returns**
+
+Unified envelope; json_content (optional), json_file, n_input, n_predicted. Requires admet_ai, pandas, rdkit.
+
+**Example call**
 
 ```python
 response = await client.session.call_tool(

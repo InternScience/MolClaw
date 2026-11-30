@@ -10,25 +10,23 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
-The description of tool *fetch_protein_sequence*.
+### `fetch_protein_sequence`
 
-```text
-根据基因名或 UniProt ID 获取蛋白质序列（UniProt）。
+Fetch a protein sequence from UniProt by gene name or UniProt ID.
 
-        Args:
-            identifier: 基因名（如 TP53）或 UniProt ID（如 P04637）。
-            organism: 物种名称，如 "Homo sapiens"、"Mus musculus"。
-                注意：本工具用**物种名**，不是 NCBI Taxonomy ID。
-            save_file: 是否把结果另存为 JSON 文件（默认 False）。
+**Arguments**
 
-        Returns:
-            统一 envelope；seq_info 含 uniprot_id/gene_name/protein_name/
-            organism/length/sequence；save_file=True 时 files 含 JSON 路径。
-```
+- `identifier` — Gene name (e.g. TP53) or UniProt ID (e.g. P04637).
+- `organism` — Species name, e.g. "Homo sapiens", "Mus musculus". Note: this tool takes a species NAME, not an NCBI Taxonomy ID.
+- `save_file` — Also save the result as a JSON file (default False).
 
-How to use tool *fetch_protein_sequence* :
+**Returns**
+
+Unified envelope; seq_info contains uniprot_id/gene_name/protein_name/ organism/length/sequence; when save_file=True, files contains the JSON path.
+
+**Example call**
 
 ```python
 response = await client.session.call_tool(

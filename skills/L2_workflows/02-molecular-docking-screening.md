@@ -267,7 +267,7 @@ Record verified counts in `run_log.md`: "Docking: Q molecules attempted → S do
 
 ```bash
 # Per-candidate deep analysis (PRIMARY — run for each top candidate)
-python molclaw_interaction_visualizer.py \
+python "${MOLCLAW_ROOT:?Set MOLCLAW_ROOT to your MolClaw checkout}/utils/molclaw_interaction_visualizer.py" \
     --receptor prepared.pdb --ligand candidate_pose.sdf \
     --mode ligand --out_dir viz_candidate_N \
     --resid_offset <offset> --score <vina_score> \

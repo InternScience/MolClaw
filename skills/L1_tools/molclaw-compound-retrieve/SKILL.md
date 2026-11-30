@@ -10,22 +10,21 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
-The description of tool *fetch_smiles_by_compound_name*.
+### `fetch_smiles_by_compound_name`
 
-```text
-通过化合物名称从 PubChem 批量获取 SMILES（IsomericSMILES 优先）。
+Batch-fetch SMILES from PubChem by compound name (IsomericSMILES preferred).
 
-        Args:
-            compound_names: 化合物名称列表，例如 ["aspirin", "caffeine"]。
+**Arguments**
 
-        Returns:
-            统一 envelope；retrieve_smiles 为 [{compound_name, smiles}]。
-            单次调用会顺序请求 PubChem，名称较多时耗时较长。
-```
+- `compound_names` — List of compound names, e.g. ["aspirin", "caffeine"].
 
-How to use tool *fetch_smiles_by_compound_name* :
+**Returns**
+
+Unified envelope; retrieve_smiles is [{compound_name, smiles}]. PubChem is queried sequentially per name, so large lists take longer.
+
+**Example call**
 
 ```python
 response = await client.session.call_tool(
@@ -40,4 +39,4 @@ retrieve_smiles = result["retrieve_smiles"]
 
 ## Related service tools
 
-- `mcp__molclaw-scp__convert_smiles_to_smi` — 把 SMILES 列表逐个保存为 .smi 文件（Open Babel）。
+- `mcp__molclaw-scp__convert_smiles_to_smi` — Save each SMILES in a list as a .smi file (Open Babel).

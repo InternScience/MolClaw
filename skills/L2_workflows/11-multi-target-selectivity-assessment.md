@@ -138,14 +138,14 @@ For each candidate molecule, run `molclaw-interaction-visualizer` on its docking
 
 ```bash
 # For Target 1
-python molclaw_interaction_visualizer.py \
+python "${MOLCLAW_ROOT:?Set MOLCLAW_ROOT to your MolClaw checkout}/utils/molclaw_interaction_visualizer.py" \
     --receptor target1_prepared.pdb --ligand candidate_target1.sdf \
     --mode ligand --out_dir viz_target1 \
     --resid_offset <target1_offset> --score <vina_score> \
     --residue_roles_json target1_roles.json --title "Target1–Candidate"
 
 # For Target 2 (same candidate, different target)
-python molclaw_interaction_visualizer.py \
+python "${MOLCLAW_ROOT:?Set MOLCLAW_ROOT to your MolClaw checkout}/utils/molclaw_interaction_visualizer.py" \
     --receptor target2_prepared.pdb --ligand candidate_target2.sdf \
     --mode ligand --out_dir viz_target2 \
     --resid_offset <target2_offset> --score <vina_score> \

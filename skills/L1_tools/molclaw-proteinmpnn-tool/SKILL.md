@@ -10,12 +10,12 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
 ## Usage
 
 ### 1. Protein Sequence Design and Scoring
-The description of tool *proteinmpnn_tool*.
+**Tool** `proteinmpnn_tool`
 
 ```text
 Run ProteinMPNN sequence design or scoring from protein structures with optional interface constraints and amino-acid controls.
@@ -52,7 +52,7 @@ Return:
     metrics (dict): Summary metrics such as 'num_seq_files', 'total_sequences', 'score_file_count' when available
 ```
 
-How to use tool *proteinmpnn_tool* :
+**Example call**
 
 ```python
 response = await client.session.call_tool(

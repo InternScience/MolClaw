@@ -14,7 +14,7 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
 > [!NOTE]
 > Local files are not directly accessible by the server. Please upload them to the server using `molclaw-file-transfer` before execution.
@@ -23,7 +23,7 @@ Use the exact tool name and parameter schema exposed by the current harness. Too
 ## Usage
 
 ### 1. Pocket Extraction
-The description of tool *equiscore_pocket*.
+**Tool** `equiscore_pocket`
 
 ```text
 Extract binding pockets from docking results and prepare split SDFs for EquiScore.
@@ -45,7 +45,7 @@ Return:
     sample_pockets (List[str]|None): Sample pocket directory names
 ```
 
-How to use tool *equiscore_pocket* :
+**Example call**
 
 ```python
 response = await client.session.call_tool(
@@ -82,7 +82,7 @@ key_output = result["single_sdf_dir"]
 ```
 
 ### 2. Pocket Screening
-The description of tool *equiscore_screen*.
+**Tool** `equiscore_screen`
 
 ```text
 Score a pocket library with EquiScore and return prediction CSV plus summary statistics.
@@ -121,7 +121,7 @@ Return:
     - Typical settings include top 1% for enrichment-style filtering or top 50-200 molecules for follow-up.
 - For higher confidence, combine EquiScore ranking with another docking/scoring method for consensus prioritization.
 
-How to use tool *equiscore_screen* :
+**Example call**
 
 ```python
 response = await client.session.call_tool(
@@ -169,7 +169,7 @@ key_output = result["predictions_path"]
 ```
 
 ### 3. End-to-End Pipeline
-The description of tool *equiscore_pipeline*.
+**Tool** `equiscore_pipeline`
 
 ```text
 Run one-click EquiScore workflow to extract pockets and score poses from docking output.
@@ -200,7 +200,7 @@ Return:
     median_score (float|None): Median EquiScore across all predictions
 ```
 
-How to use tool *equiscore_pipeline* :
+**Example call**
 
 ```python
 response = await client.session.call_tool(

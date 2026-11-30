@@ -10,26 +10,23 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
-The description of tool *predict_protein_structure_esmfold*.
+### `predict_protein_structure_esmfold`
 
-```text
-用 ESMFold 从序列预测蛋白质 3D 结构（单链，最多 1024 aa）。
+Predict a protein 3D structure from sequence with ESMFold (single chain, up to 1024 aa). The model is a lazy-loaded in-process singleton; the first call loads ~700 MB of weights. Falls back to CPU when no GPU is available, but CPU inference is slow.
 
-        模型为进程内单例懒加载；首次调用会加载约 700 MB 权重。
-        GPU 不可用时自动回退 CPU，但 CPU 推理很慢。
+**Arguments**
 
-        Args:
-            sequence: 单字母氨基酸序列。
-            output_dir: PDB 输出目录；相对路径放到 MCP workspace 下。
-            device: 可选设备覆盖，如 "cuda:1"、"cpu"。
+- `sequence` — One-letter amino-acid sequence.
+- `output_dir` — PDB output directory; relative paths go under the MCP workspace.
+- `device` — Optional device override, e.g. "cuda:1", "cpu".
 
-        Returns:
-            统一 envelope；pdb_path、mean_plddt、sequence_length、device。
-```
+**Returns**
 
-How to use tool *predict_protein_structure_esmfold* :
+Unified envelope; pdb_path, mean_plddt, sequence_length, device.
+
+**Example call**
 
 ```python
 response = await client.session.call_tool(

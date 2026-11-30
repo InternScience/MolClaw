@@ -92,12 +92,12 @@ Individual tool specs in `L1_tools/` (60 directories, each containing a `SKILL.m
 - `molclaw-prolif-md` — MD trajectory interaction fingerprints
 - `molclaw-prolif-protein-protein` — protein-protein interaction analysis
 - `molclaw-prolif-tool` — general ProLIF tool
-- `molclaw-interaction-visualizer` — render interaction diagrams (PNG/SVG) from ProLIF results *(also contains `molclaw_interaction_visualizer.py` Python implementation)*
+- `molclaw-interaction-visualizer` — render interaction diagrams (PNG/SVG) from ProLIF results (optional local CLI in [utils](../utils/molclaw_interaction_visualizer.py))
 
 **MD simulation & free energy:**
 - `molclaw-protein-openmm` — OpenMM MD simulations
-- `molclaw-protein-ligand-mmpbsa` — MM-PBSA binding free energy (protein-ligand) *(also has `reference_fix_pdb.md`, `reference_prepare_complex.md`, `reference_run_mmpbsa.md`, `reference_analyze_mmpbsa.md`)*
-- `molclaw-protein-protein-mmpbsa` — MM-PBSA binding free energy (protein-protein) *(also has `reference_fix_pdb.md`, `reference_prepare_protein_md.md`, `reference_gmx_mmpbsa_propro.md`, `reference_analyze_mmpbsa.md`)*
+- `molclaw-protein-ligand-mmpbsa` — MM-PBSA binding free energy (protein-ligand)
+- `molclaw-protein-protein-mmpbsa` — MM-PBSA binding free energy (protein-protein)
 
 **Structure & sequence prediction / design:**
 - `molclaw-chai1-predict` — Chai-1 structure prediction

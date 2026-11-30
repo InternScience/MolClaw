@@ -10,26 +10,25 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
-The description of tool *generate_peptide_by_peptide*.
+### `generate_peptide_by_peptide`
 
-```text
-基于给定的肽序列（SMILES 残基串）做肽类生成（PepInvent）。
+Peptide generation conditioned on a given peptide (residue-SMILES string) (PepInvent).
 
-        Args:
-            peptide: 残基 SMILES 用 '|?|' 分隔，如
-                "N[C@@H](CCCCN)C(=O)|?|N[C@@H](CC(C)C)C(=O)"。
-            n: 生成数量。
-            filter_preset: none/minimal/default/strict。
-            mw_min / mw_max: 分子量范围（0=不限制）。
-            max_results: 响应中最多返回多少个 SMILES（0=全部）。
+**Arguments**
 
-        Returns:
-            统一 envelope；output_smiles_list、n_generated、save_smiles_file。
-```
+- `peptide` — Residue SMILES separated by '|?|', e.g. "N[C@@H](CCCCN)C(=O)|?|N[C@@H](CC(C)C)C(=O)".
+- `n` — Number of molecules to generate.
+- `filter_preset` — none/minimal/default/strict.
+- `mw_min` / `mw_max` — Molecular-weight range (0 = unlimited).
+- `max_results` — Maximum SMILES returned in the response (0 = all).
 
-How to use tool *generate_peptide_by_peptide* :
+**Returns**
+
+Unified envelope; output_smiles_list, n_generated, save_smiles_file.
+
+**Example call**
 
 ```python
 response = await client.session.call_tool(

@@ -15,7 +15,7 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
 > [!IMPORTANT]
 > **Tool Priority:** For **single-structure** interaction analysis (one complex, one pose),
@@ -34,7 +34,7 @@ Use the exact tool name and parameter schema exposed by the current harness. Too
 ## Usage
 
 ### 1. MD Trajectory Fingerprinting
-The description of tool *prolif_md*.
+**Tool** `prolif_md`
 
 ```text
 Compute ProLIF fingerprints for an MD trajectory and return standardized summary metrics.
@@ -62,7 +62,7 @@ Return:
     result_summary (dict|None): Full summary dict captured from the underlying ProLIF CLI
 ```
 
-How to use tool *prolif_md* :
+**Example call**
 
 ```python
 response = await client.session.call_tool(
@@ -110,7 +110,7 @@ key_output = result["output_file"]
 ```
 
 ### 2. Docking Pose Fingerprinting
-The description of tool *prolif_docking*.
+**Tool** `prolif_docking`
 
 ```text
 Summarize docking poses with ProLIF and return a CSV of interaction fingerprints plus summary metrics.
@@ -135,7 +135,7 @@ Return:
     result_summary (dict|None): Full summary dict from the underlying ProLIF CLI
 ```
 
-How to use tool *prolif_docking* :
+**Example call**
 
 ```python
 response = await client.session.call_tool(
@@ -181,7 +181,7 @@ key_output = result["output_file"]
 ```
 
 ### 3. Single-Structure PDB Fingerprinting
-The description of tool *prolif_pdb*.
+**Tool** `prolif_pdb`
 
 ```text
 Analyze a single PDB complex and return interaction fingerprints and summary metrics.
@@ -205,7 +205,7 @@ Return:
     result_summary (dict|None): Full summary dict from the underlying ProLIF CLI
 ```
 
-How to use tool *prolif_pdb* :
+**Example call**
 
 ```python
 response = await client.session.call_tool(
@@ -242,7 +242,7 @@ key_output = result["output_file"]
 ```
 
 ### 4. Protein-Protein Interface Fingerprinting
-The description of tool *prolif_protein_protein*.
+**Tool** `prolif_protein_protein`
 
 ```text
 Analyze a protein–protein trajectory and return interaction fingerprints or counts with summary metrics.
@@ -268,7 +268,7 @@ Return:
     result_summary (dict|None): Full summary dict from the underlying ProLIF CLI
 ```
 
-How to use tool *prolif_protein_protein* :
+**Example call**
 
 ```python
 response = await client.session.call_tool(

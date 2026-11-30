@@ -119,7 +119,7 @@ Use `DrugSDA_Tool_SERVER_URL` for the Tool service and `DrugSDA_Model_SERVER_URL
 
 ## Related service tools
 
-- `mcp__molclaw-scp__get_environment_info` — 检查 MCP 服务运行环境：依赖包、外部命令、输出目录、GPU。
+- `mcp__molclaw-scp__get_environment_info` — Inspect the MCP service runtime environment: dependency packages, external binaries, output directories, GPU.
 
 ## Public tool routing
 

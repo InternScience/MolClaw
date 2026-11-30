@@ -10,31 +10,26 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
 **Scene 1**: If the **gene name** is provided, please use tool *fetch_protein_structure_by_gene*.
 
-The description of tool *fetch_protein_structure_by_gene*.
+### `fetch_protein_structure_by_gene`
 
-```text
-按基因名检索并下载蛋白质结构（PDB 实验结构优先，失败回退 AlphaFold）。
+Search and download a protein structure by gene name (experimental PDB structures preferred, AlphaFold fallback). Pipeline: gene name -> UniProt ID -> RCSB search -> rank by strategy -> download and automatically extract the chain matching the target UniProt. A single call may take tens of seconds.
 
-        流程：基因名 -> UniProt ID -> RCSB 搜索 -> 按策略排序 -> 下载
-        并自动提取目标 UniProt 对应的链。单次调用可能耗时数十秒。
+**Arguments**
 
-        Args:
-            gene_name: 基因名，如 TP53。
-            organism: **NCBI Taxonomy ID** 字符串，默认 "9606"（人），
-                "10090"（小鼠）。注意与 fetch_protein_sequence 的物种名不同。
-            sort_by: "length"（默认，优先覆盖最完整的结构）或
-                "resolution"（优先分辨率最高的结构）。
-            output_dir: 输出目录；相对路径会放到 MCP workspace 下。
+- `gene_name` — Gene name, e.g. TP53.
+- `organism` — NCBI Taxonomy ID string, default "9606" (human), "10090" (mouse). Note this differs from the species name used by fetch_protein_sequence.
+- `sort_by` — "length" (default, prefer most complete coverage) or "resolution" (prefer highest resolution).
+- `output_dir` — Output directory; relative paths are placed under the MCP workspace.
 
-        Returns:
-            统一 envelope；prot_structure_path 为服务器本地文件路径。
-```
+**Returns**
 
-How to use tool *fetch_protein_structure_by_gene* :
+Unified envelope; prot_structure_path is a server-local file path.
+
+**Example call**
 
 ```python
 response = await client.session.call_tool(
@@ -51,21 +46,21 @@ prot_structure_path = result["prot_structure_path"]
 
 **Scene 2**: If the **UniProt ID** is provided, please use tool *fetch_protein_structure_by_uniprot*.
 
-The description of tool *fetch_protein_structure_by_uniprot*.
+### `fetch_protein_structure_by_uniprot`
 
-```text
-按 UniProt ID 检索并下载蛋白质结构（PDB 优先，回退 AlphaFold）。
+Search and download a protein structure by UniProt ID (PDB preferred, AlphaFold fallback).
 
-        Args:
-            uniprot_id: UniProt ID，如 P04637。
-            sort_by: "length" 或 "resolution"。
-            output_dir: 输出目录；相对路径会放到 MCP workspace 下。
+**Arguments**
 
-        Returns:
-            统一 envelope；prot_structure_path 为服务器本地文件路径。
-```
+- `uniprot_id` — UniProt ID, e.g. P04637.
+- `sort_by` — "length" or "resolution".
+- `output_dir` — Output directory; relative paths are placed under the MCP workspace.
 
-How to use tool *fetch_protein_structure_by_uniprot* :
+**Returns**
+
+Unified envelope; prot_structure_path is a server-local file path.
+
+**Example call**
 
 ```python
 response = await client.session.call_tool(
@@ -81,21 +76,21 @@ prot_structure_path = result["prot_structure_path"]
 
 **Scene 3**: If the **PDB ID** is provided, please use tool *fetch_protein_structure_by_pdb*.
 
-The description of tool *fetch_protein_structure_by_pdb*.
+### `fetch_protein_structure_by_pdb`
 
-```text
-按 PDB ID 直接下载结构，可选只保留指定链。
+Download a structure directly by PDB ID, optionally keeping only specified chains.
 
-        Args:
-            pdb_id: 4 位 PDB ID，如 5XYF、1AKE。
-            chains: 要保留的链 ID 列表；None 表示下载完整结构。
-            output_dir: 输出目录；相对路径会放到 MCP workspace 下。
+**Arguments**
 
-        Returns:
-            统一 envelope；prot_structure_path 为服务器本地文件路径。
-```
+- `pdb_id` — 4-character PDB ID, e.g. 5XYF, 1AKE.
+- `chains` — List of chain IDs to keep; None downloads the full structure.
+- `output_dir` — Output directory; relative paths are placed under the MCP workspace.
 
-How to use tool *fetch_protein_structure_by_pdb* :
+**Returns**
+
+Unified envelope; prot_structure_path is a server-local file path.
+
+**Example call**
 
 ```python
 response = await client.session.call_tool(

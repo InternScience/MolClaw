@@ -10,28 +10,27 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
-The description of tool *optimize_molecule_mol2mol*.
+### `optimize_molecule_mol2mol`
 
-```text
-基于参考分子做相似性/骨架/MMP 优化（REINVENT4 Mol2Mol）。
+Similarity/scaffold/MMP-based optimization around a reference molecule (REINVENT4 Mol2Mol).
 
-        Args:
-            smiles: 参考分子 SMILES。
-            n: 生成数量。
-            min_similarity: 与参考分子的最小 Tanimoto 相似度 [0, 1]。
-            prior_type: scaffold_generic/scaffold/mmp/similarity/
-                high_similarity/medium_similarity。
-            lipinski: 是否应用 Lipinski 过滤。
-            filter_preset: none/minimal/default/strict。
-            max_results: 响应中最多返回多少个 SMILES（0=全部）。
+**Arguments**
 
-        Returns:
-            统一 envelope；output_smiles_list、n_generated、save_smiles_file。
-```
+- `smiles` — Reference molecule SMILES.
+- `n` — Number of molecules to generate.
+- `min_similarity` — Minimum Tanimoto similarity to the reference [0, 1].
+- `prior_type` — scaffold_generic/scaffold/mmp/similarity/ high_similarity/medium_similarity.
+- `lipinski` — Apply Lipinski filtering.
+- `filter_preset` — none/minimal/default/strict.
+- `max_results` — Maximum SMILES returned in the response (0 = all).
 
-How to use tool *optimize_molecule_mol2mol*:
+**Returns**
+
+Unified envelope; output_smiles_list, n_generated, save_smiles_file.
+
+**Example call**
 
 ```python
 response = await client.session.call_tool(

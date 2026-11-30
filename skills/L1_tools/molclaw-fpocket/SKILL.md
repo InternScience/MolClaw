@@ -10,35 +10,31 @@ metadata:
 
 ## Invocation
 
-Use the exact tool name and parameter schema exposed by the current harness. Tool names in SDK examples below are raw MCP names, not model-facing aliases. Local files must be uploaded with `molclaw-file-transfer` before a server tool can use them. Repair PDB inputs first when the workflow requires it.
+Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
-The description of tool *detect_pockets_fpocket*.
+### `detect_pockets_fpocket`
 
-```text
-用 fpocket 检测蛋白质口袋，并计算对接盒子参数。
+Detect protein pockets with fpocket and compute docking box parameters. The input is copied to an isolated temporary directory, so no `_out` directory is left next to the input file; with keep_output=True the full results are copied to workspace/fpocket.
 
-        输入会先复制到隔离临时目录运行，不会在输入文件旁留下 `_out` 目录。
-        keep_output=True 时把完整结果复制到 workspace/fpocket。
+**Arguments**
 
-        Args:
-            pdb_file: 输入 PDB/CIF 路径。
-            top_n: 只返回评分最高的前 N 个口袋（0=全部）。
-            min_score: 最低 fpocket Score 过滤。
-            min_druggability: 最低 Druggability Score 过滤。
-            calc_box: 是否根据口袋原子计算对接盒子 center/size。
-            parse_vert: 是否解析 alpha sphere 的 pqr 文件。
-            keep_output: 是否保留 fpocket 原始输出目录。
-            output_dir: keep_output 时的目标目录；相对路径放到 workspace 下。
-            fpocket_args: 额外 fpocket 命令行参数（如 ["-m","3.0","-i","10"]）。
-            timeout: 子进程超时秒数，默认 MOLCLAW_FPOCKET_TIMEOUT=600。
-            overwrite: output_dir 非空时是否允许覆盖写入。
+- `pdb_file` — Input PDB/CIF path.
+- `top_n` — Return only the top-N scored pockets (0 = all).
+- `min_score` — Minimum fpocket Score filter.
+- `min_druggability` — Minimum Druggability Score filter.
+- `calc_box` — Compute docking box center/size from pocket atoms.
+- `parse_vert` — Parse alpha-sphere pqr files.
+- `keep_output` — Retain fpocket's raw output directory.
+- `output_dir` — Destination when keep_output; relative paths go under the workspace.
+- `fpocket_args` — Extra fpocket CLI args (e.g. ["-m","3.0","-i","10"]).
+- `timeout` — Subprocess timeout seconds, default MOLCLAW_FPOCKET_TIMEOUT=600.
+- `overwrite` — Allow overwriting a non-empty output_dir.
 
-        Returns:
-            统一 envelope；pockets 每项含 score、druggability_score、volume、
-            center_x/y/z、size_x/y/z、residues 等；output_files 为原始输出。
-```
+**Returns**
 
-How to use tool *detect_pockets_fpocket* :
+Unified envelope; each pocket includes score, druggability_score, volume, center_x/y/z, size_x/y/z, residues, etc.; output_files lists raw outputs.
+
+**Example call**
 
 ```python
 response = await client.session.call_tool(
