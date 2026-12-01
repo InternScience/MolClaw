@@ -34,7 +34,7 @@ No upstream dependency. SMILES input only.
 
 ### Step 1: Input Acquisition and Standardization
 
-Convert all inputs to a SMILES list. Compound names → `fetch_smiles_by_compound_name`; direct SMILES → use directly; mixed → classify with `validate_smiles`.
+Use DrugSDA-Tool for the MCP calls in this workflow. Resolve names with `fetch_smiles_by_compound_name(compound_names=...)`, use supplied SMILES directly, and classify mixed inputs with `validate_smiles(smiles_list=...)`. Read validation results from `valid_res`.
 
 Validate and deduplicate.
 
@@ -51,7 +51,7 @@ These counts must come from the actual validation results. Record in `run_log.md
 
 **Tier 1 — Basic properties (ALWAYS execute).** This is the foundation for all downstream decisions.
 
-Call the following tool-level skills:
+Pass the validated `smiles_list` into each descriptor call. Read the input-aligned `metrics` and account for per-molecule `error` records. Use the following groups:
 - `calc_molecule_descriptors` (group="basic"): formula, MW, heavy atom count, bond count, formal charge
 - `calc_molecule_descriptors` (group="hydrophobicity"): LogP, molar refractivity
 - `calc_molecule_descriptors` (group="hbond"): HBD, HBA counts
@@ -67,7 +67,7 @@ Call the following tool-level skills:
 
 **Tier 3 — ADMET prediction (execute when drug evaluation, toxicity screening, or pharmacokinetic assessment is needed).**
 
-Call `predict_admet`. This returns 90+ ADMET endpoints.
+Call `predict_admet` with either `smiles_list` or a Tool-side `smiles_file`. It returns 41 ADMET properties, DrugBank percentiles, and 8 RDKit properties. Use `json_content` when included, or download `json_file` via `molclaw-file-transfer`. Use `n_input` and `n_predicted` to track coverage.
 
 **Computation-first declaration (L3 Principle 13):** ADMET predictions from `predict_admet` are Level 1 direct tool computations. They are the authoritative source for ADMET data in this workflow. Do NOT substitute with literature IC50, EC50, or other experimental values unless the task explicitly asks for comparison with literature. When literature values are used for comparison, label them clearly: "⚠️ LITERATURE VALUE: ..." (see L3 Principle 13 protocol).
 
@@ -106,10 +106,12 @@ Default is Standard unless the user specifies otherwise or the molecule type req
 After applying filters, programmatically count the molecules that passed and failed each criterion:
 
 ```python
-# Count molecules passing each filter criterion
-passed_lipinski = sum(1 for m in molecules if m['lipinski_violations'] <= 2)
-passed_qed = sum(1 for m in passed_lipinski_list if m['qed'] >= 0.2)
-# ... and so on for each criterion
+# Example using result["metrics"] from group="drug_chemistry"
+valid_metrics = [row for row in drug_chemistry_result["metrics"] if not row.get("error")]
+passed_lipinski = [row for row in valid_metrics if row["lipinski_rule_of_5_violations"] <= 2]
+passed_qed = [row for row in passed_lipinski if row["qed"] >= 0.2]
+lipinski_count = len(passed_lipinski)
+qed_count = len(passed_qed)
 ```
 
 Record the filtering funnel with verified counts:
@@ -129,7 +131,7 @@ Final output: W₅ molecules
 
 ### Step 4: Similarity Analysis (optional)
 
-If a reference molecule (known active, lead compound) is provided, call `calc_morgan_similarity` to compute Tanimoto similarity for all candidates against the reference.
+If a reference molecule (known active, lead compound) is provided, call `calc_morgan_similarity(target_smiles=..., candidate_smiles_list=...)` to compute Tanimoto similarity for all candidates against the reference.
 
 ## Common Failures & Recovery
 

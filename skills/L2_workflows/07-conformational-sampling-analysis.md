@@ -34,7 +34,7 @@ metadata:
 
 | Method | Tool | Input | Speed | Conformational range | Best for |
 |--------|------|-------|-------|---------------------|----------|
-| **BioEmu** | `molclaw-run-bioemu` | Sequence (FASTA) | Fast | Equilibrium ensemble | Quick diverse sampling; proteins < 300 residues |
+| **BioEmu** | `molclaw-run-bioemu` | Existing sequence or FASTA | Fast | Equilibrium ensemble | Quick diverse sampling; proteins < 300 residues |
 | **GoCa** | `molclaw-goca-tool` | Structure (PDB) | Medium | Large-amplitude motions | Multi-protein complexes; domain motions |
 | **OpenAWSEM** | `molclaw-openawsem-tool` | Structure (PDB) | Medium | Folding landscape, large transitions | DFG-flip studies; fold switching |
 | **OpenMM** | `molclaw-protein-openmm` | Structure (PDB) | Slow (most accurate) | Local fluctuations, loop dynamics | Precise local conformational changes |
@@ -48,19 +48,19 @@ metadata:
 
 ### Recommended Parameters
 
-**BioEmu:** `num_samples`: 20–50 for exploration, 100+ for statistical analysis. `temperature`: default (300K); increase to 350K for enhanced sampling.
+**BioEmu:** Call `run_bioemu` with the existing `sequence` and `num_samples` (20–50 for exploration, 100+ for statistical analysis). Set `export_pdbs=True` for individual structure files.
 
-**GoCa:** `n_steps`: 10000–50000. `temperature`: 300K default; 350K for enhanced sampling.
+**GoCa:** Call `goca_pipeline` with `protein_pdb` and `full_md=True` for production sampling. Set `md_time` in ps (default 12000). The default `temperature=45.0` is a GoCa reduced temperature. Read trajectory and structure paths from `key_files` relative to `output_dir`.
 
-**OpenAWSEM:** `n_steps`: 10000–100000. `temperature`: 300K; use replica exchange temperatures [280, 300, 320, 350] if available.
+**OpenAWSEM:** Call `openawsem_sim` with the existing `pdb` and `steps` (10000–100000). When using `mode="nvt"`, set `temperature` in K (default 300). Use `openawsem_traj_extract` with `sim_dir` set to the returned `simulation_dir` to extract frame PDBs.
 
-**OpenMM:** `forcefield`: "amber14-all". `temperature`: 300 K. `timestep`: 2 fs. `simulation_time`: 5–20 ns for pocket analysis; 50–100 ns for thorough sampling. `save_interval`: every 10 ps. `solvent`: "tip3p" (explicit) or "implicit" (faster).
+**OpenMM:** Call `protein_openmm_md` with `protein_pdb`, `full_md=True`, `force_field="amber14"` and `md_time` in ps (5000–20000 for pocket analysis, 50000–100000 for thorough sampling). Use `solvent_type="explicit"` with `water_model="tip3p"`, or select `solvent_type="implicit"`. Read `trajectory_path` and `generated_files`, and use `openmm_extract_frames` with the returned `work_dir` for individual frame PDBs.
 
 ## Core Workflow
 
 ### Step 1: Generate Conformational Ensemble
 
-Execute the chosen sampling method with the parameters above. Target: at least 10 distinct conformations for downstream analysis.
+Execute the chosen sampling method on DrugSDA-Model with the parameters above. Upload local structure files to DrugSDA-Model via `molclaw-file-transfer` and use the returned `save_file`. Target: at least 10 distinct conformations for downstream analysis.
 
 ### Mandatory Ensemble Download (L3 Principle 14 — CRITICAL)
 
@@ -68,10 +68,10 @@ Execute the chosen sampling method with the parameters above. Target: at least 1
 
 | Tool | Files to download | Category |
 |------|------------------|----------|
-| BioEmu | All sampled PDB structures | **A — MUST download** |
-| GoCa | Output trajectory PDB(s), Cα trace files | **A — MUST download** |
-| OpenAWSEM | Output PDB(s), trajectory files | **A — MUST download** |
-| OpenMM | Trajectory (XTC/DCD), final frame (PDB/GRO), topology (PSF/TOP) | **A — MUST download** |
+| BioEmu | Individual PDB samples and trajectory reported in `files` | **A — MUST download** |
+| GoCa | Trajectory and structure files reported in `key_files` | **A — MUST download** |
+| OpenAWSEM | Structure and trajectory in `output_files` and extracted `frame_files` | **A — MUST download** |
+| OpenMM | DCD trajectory, topology and final structure from `generated_files`, and extracted `frame_files` | **A — MUST download** |
 
 For each returned Model-service artifact path, use `download_file_from_server_scp` on DrugSDA-Model and GET the returned `download_url`. Save the bytes in the local workspace and verify the file before continuing. See `molclaw-file-transfer` for transfer limits.
 
@@ -91,17 +91,17 @@ If GoCa or OpenAWSEM was used, reconstruct full-atom structures:
 2. Call `molclaw-pack-sidechains` (AttnPacker) to optimize side-chain conformations.
 3. Validate: call `calc_pdb_quality_metrics` and `calc_pdb_basic_info` on each reconstructed structure.
 
-**Post-reconstruction download (L3 Principle 14):** Download ALL reconstructed full-atom PDB files. These are Category A outputs.
+**Post-reconstruction download (L3 Principle 14):** Download ALL reconstructed full-atom PDB files from DrugSDA-Model. These are Category A outputs. Upload each conformation to DrugSDA-Tool to obtain `pdb_file_path` for quality checks and geometry analysis.
 
 ### Step 3: Conformational Analysis
 
 **Quality check on each conformation:**
-- Call `calc_pdb_structural_geometry` for radius of gyration and center of mass
-- Call `calc_pdb_quality_metrics` for quality metrics
+- Call `calc_pdb_structural_geometry(pdb_file_path=...)` on DrugSDA-Tool for radius of gyration and center of mass
+- Call `calc_pdb_quality_metrics(pdb_file_path=...)` on DrugSDA-Tool for quality metrics
 - Discard conformations with severe steric clashes or unfolded structures (Rg > 2× initial structure)
 
 **Pocket identification across conformations:**
-For each retained conformation, run `detect_pockets_fpocket` and/or `pred_pocket_prank`. Record for each conformation: pocket count, positions, volumes, druggability scores.
+Use service-local copies of each retained conformation. Run `detect_pockets_fpocket(pdb_file=...)` on DrugSDA-Tool and/or `pred_pocket_prank(pdb_file_path=...)` on DrugSDA-Model. Record pocket counts and positions for both methods, volumes and druggability scores from fpocket, and confidence probabilities from P2Rank.
 
 **Cryptic pocket discovery (core step):**
 Compare pockets across conformations vs. the initial reference structure:

@@ -219,6 +219,8 @@ Before writing any round summary:
 
 ## Output Specification (Data Handoff Contract)
 
+For each downloaded artifact, record its producing service, the original server path and the verified local file. A signed download URL records a transfer request. Mark the file as downloaded only after the transfer succeeds and the local file has been checked.
+
 | Output | Format | Consumed by | Download Policy |
 |--------|--------|-------------|-----------------|
 | Top candidates | CSV: sequence, ipTM, Chai1_ipTM, HDOCK_score, interaction_summary | Report | **A — MUST download** |

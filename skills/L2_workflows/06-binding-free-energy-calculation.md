@@ -51,22 +51,20 @@ metadata:
 
 ### Step 1: Structure Repair (`fix_pdb`)
 
-Clean the receptor. **Data handoff contract:** The `output_file` from `fix_pdb` is the ONLY acceptable input for Step 2.
+For Scene A, clean the receptor with `fix_pdb(pdb_file_path=...)` on DrugSDA-Tool and read `fix_pdb_file_path`. Download that PDB and upload it to DrugSDA-Model via `molclaw-file-transfer` to obtain the path used in Step 2.
 
 **Post-repair download (L3 Principle 14):** Download the repaired PDB to local workspace.
 
 ### Step 2: Complex Preparation and MD Simulation (`prepare_complex`)
 
-This step builds the simulation system, runs energy minimization, equilibration (NVT → NPT), and production MD.
+For Scene A, call `prepare_complex` on DrugSDA-Model with the Model-side `protein` and docked `ligand` paths and `full_md=True`. Transfer the docking output to DrugSDA-Model first if it was produced on DrugSDA-Tool. Set `pose` when selecting a particular PDBQT pose. The tool builds the system, runs energy minimization, equilibrates (NVT → NPT), and runs production MD. Set `nvt_time`, `npt_time`, and `md_time` in picoseconds.
 
 **Recommended simulation parameters:**
 
 | Parameter | Quick evaluation | Standard evaluation | Publication quality |
 |-----------|-----------------|--------------------|--------------------| 
-| Equilibration (NVT + NPT) | 100 ps each | 200 ps each | 500 ps each |
-| Production MD | 1–2 ns | 5–10 ns | 20–50 ns |
-| Time step | 2 fs | 2 fs | 2 fs |
-| Save interval | 10 ps | 10 ps | 5 ps |
+| Equilibration (`nvt_time` + `npt_time`, in ps) | 100 ps each | 200 ps each | 500 ps each |
+| Production MD (`md_time`, in ps) | 1000–2000 | 5000–10000 | 20000–50000 |
 | Use case | Rapid ranking of 3–5 molecules | Standard validation | When comparing to experimental ΔG |
 
 **Default recommendation:** Standard evaluation (5 ns production MD) unless the user specifies otherwise.
@@ -94,6 +92,8 @@ For each returned Model-service artifact path, use `download_file_from_server_sc
 
 ### Step 3: MM-PBSA/GBSA Calculation (`run_mmpbsa`)
 
+For Scene A, call `run_mmpbsa` on DrugSDA-Model with `work_dir` set to `prepare_complex.output_dir`. Read `results` for energy and decomposition summaries and use the reported `gb_dir` or `pb_dir` for the corresponding result files.
+
 **Method selection:**
 
 | Method | Speed | Accuracy | When to use |
@@ -106,14 +106,14 @@ For each returned Model-service artifact path, use `download_file_from_server_sc
 
 ### Post-MMPBSA File Download (L3 Principle 14)
 
-Download ALL MMPBSA output files:
-- Energy summary files (FINAL_RESULTS_MMPBSA.dat or equivalent)
-- Per-residue decomposition files
+Download ALL MMPBSA output files via the Model route in `molclaw-file-transfer`:
+- Energy summary files (`FINAL_RESULTS.csv` in each completed method directory)
+- Per-residue decomposition files (`FINAL_DECOMP.csv` when available)
 - Any intermediate structure files generated during the calculation
 
 ### Step 4: Analysis and Visualization (`analyze_mmpbsa`, optional)
 
-Generate visualization reports and per-residue decomposition plots.
+For Scene A, call `analyze_mmpbsa` on DrugSDA-Model with `work_dir` set to `run_mmpbsa.output_dir`. Read `reports` and `files` for visualization and per-residue decomposition artifacts.
 
 ### Post-Analysis Image Download (L3 Principle 15 — MANDATORY)
 
@@ -123,11 +123,7 @@ Download ALL visualization outputs:
 - RMSD/convergence plots if generated (PNG)
 - Any other images in the analysis output directory
 
-```python
-# List and download all image files from analysis output
-for img_file in analysis_output_images:  # PNG, SVG, PDF, TIFF, JPG
-    # ... download via download_file_from_server, save locally
-```
+Download the individual files listed in `analyze_mmpbsa.files` and `reports` via the Model route in `molclaw-file-transfer`.
 
 <!-- NEW: Optional LR experimental binding energy retrieval -->
 ### Optional: Experimental Binding Energy Retrieval (if LR tools are available)

@@ -52,7 +52,7 @@ The common signature is: the deliverable is a SET OF CANDIDATE PROBLEMS with the
 |-------|--------|-----------|
 | L3 methodology (parent document) | `skills/L3_methodology/molclaw-drug-discovery-methodology.md` | Yes |
 | L3 Chapter 8 Supplement | `skills/L3_methodology/molclaw-drug-discovery-methodology-supplement-ch8.md` | Yes |
-| Current SCP tool registry | Runtime enumeration via MCP server query | Yes |
+| Current MolClaw tool registry | Live MCP tool lists for DrugSDA-Tool and DrugSDA-Model | Yes |
 | List of existing L2 workflows | `ls skills/L2_workflows/` | Yes |
 | Auto-generated skill index (if exists) | `skills/auto-generated-skills/skill-index.md` | Optional |
 | User-specified domain constraints | Parsed from task text | Optional |
@@ -109,7 +109,7 @@ Produce a current-state snapshot of the agent's computational capabilities group
 
 ### 1.1 Runtime Tool Enumeration
 
-Query the SCP tool registry (or equivalent runtime source) and list all currently available tools by their snake_case SCP names.
+Enumerate the tools exposed by the current harness for both DrugSDA-Tool and DrugSDA-Model. Record each tool’s runtime name and owning service. Claude uses qualified MCP names, while a direct SDK session uses raw tool names on the selected endpoint.
 
 **COUNT GATE:** Count the returned tools. Record: `Total runtime tools available: [count]`. This count must come from the registry, not from L1 skill folder enumeration (L1 skill folders may include deprecated or not-yet-deployed tools).
 
@@ -119,7 +119,7 @@ Map each enumerated tool into the capability domains defined in Principle 23.1. 
 
 | Capability Domain | Tools Available in this Run | Coverage Notes |
 |------------------|----------------------------|----------------|
-| Structure acquisition | [list] | [e.g., "ESMFold available; AlphaFold retrieval via protein_structure_retrieve"] |
+| Structure acquisition | [list] | [e.g., "experimental structures and AlphaFold fallback via the L1 structure retrieval skill"] |
 | Pocket detection | [list] | |
 | Molecular generation | [list] | |
 | Molecular docking | [list] | |
@@ -149,19 +149,19 @@ Reconstruct the produce→consume connectivity of available tools, identify path
 
 ### 2.1 Edge Enumeration
 
-For each tool from Phase 1, consult L3 Principle 23.1a (Data Flow Connectivity Map) and enumerate:
+For each tool from Phase 1, consult L3 Principle 23.1a (Data Flow Connectivity Map) and the current L1 contract, then enumerate:
 
 - **Produces:** which data type(s) it outputs
 - **Consumes:** which data type(s) it accepts as input
 
-Construct a directed graph where nodes are data types and edges are tool invocations.
+Construct a directed graph where nodes are data types and edges are tool invocations. Treat paths returned by a service as local to that service when determining which edges can connect.
 
 ### 2.2 Path Enumeration
 
 Enumerate all paths (sequences of edges) that begin at a user-providable input (user-provided SMILES, user-provided PDB, UniProt ID, etc.) and terminate at a deliverable output (ranked molecule list, designed sequence, binding mode report, free energy estimate, etc.).
 
 **COUNT GATE:** Record `Total distinct paths enumerated: [count]`. If the count exceeds 100, apply pruning:
-- Collapse paths that differ only by interchangeable tool choices within the same capability domain (e.g., `quickvina` vs `karmadock`) into a single path with an "interchangeable tool" annotation.
+- Collapse paths that differ only by interchangeable tool choices within the same capability domain (e.g., alternative docking engines with the same input and output contract) into a single path with an "interchangeable tool" annotation.
 - Discard paths that violate L3 principles (e.g., paths that would report literature values as computational results — Principle 13).
 
 ### 2.3 Coverage Classification
@@ -508,7 +508,7 @@ In addition to the standard discovery deliverables (Phase 6.3), closed-loop mode
 
 | Failure | Likely Cause | Recovery |
 |---------|-------------|----------|
-| Tool registry enumeration returns empty or partial list | MCP server not reachable, permissions issue, or transient error | Retry once; if still failing, fall back to L1_tools folder scan and explicitly flag the inventory as "static snapshot, not runtime-verified" in the final output; downgrade confidence of recommendations |
+| Tool registry enumeration returns empty or partial list | A configured MCP service is unreachable, a permission is missing, or a transient error occurred | Retry once; if still failing, fall back to L1_tools folder scan and explicitly flag the inventory as "static snapshot, not runtime-verified" in the final output; downgrade confidence of recommendations |
 | Path enumeration explodes (>500 paths) | Overly permissive edge definition; each tool connected to many data types | Apply stricter pruning in Phase 2.2: require each path to end at a user-visible deliverable (not intermediate file); collapse interchangeable-tool variants more aggressively |
 | All candidates are Grade C | Toolkit genuinely lacks capability for requested domain, or Phase 0.2 domain constraint was too narrow | Report honestly to user: "Current toolkit cannot support any Grade A/B problem in requested scope. The closest capabilities are [X]; the missing capability is [Y]; adding [tool Z] would unlock [specific problem class]." Follow Principle 26.3 honest communication. |
 | All candidates score identically | Scoring criteria H1–H4 all zero or all one due to shallow evaluation | Re-read L3 Chapter 6 for acknowledged methodological limitations and existing L2 "Known Limitations" sections; re-score H1 with specific textual references; require at least one criterion to have variance across candidates before accepting the ranking |

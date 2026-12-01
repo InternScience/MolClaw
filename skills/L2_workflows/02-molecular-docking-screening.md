@@ -56,18 +56,18 @@ Record the chosen strategy and rationale in `run_log.md`.
 
 ## Phase 2: Small Molecule Acquisition and Preparation
 
-**Step 1 — Obtain SMILES.** Compound names → `fetch_smiles_by_compound_name`; direct SMILES → use directly; mixed input → validate with `validate_smiles` to classify.
+**Step 1 — Obtain SMILES.** On DrugSDA-Tool, resolve compound names with `fetch_smiles_by_compound_name(compound_names=...)` and read `retrieve_smiles`. Use supplied SMILES directly, and classify mixed inputs with `validate_smiles`.
 
-**Step 2 — Validate.** Call `validate_smiles` for every molecule. Remove invalid entries; record them in the screening funnel log.
+**Step 2 — Validate.** Call `validate_smiles(smiles_list=...)` on DrugSDA-Tool and use the per-input records in `valid_res`. Remove invalid entries; record them in the screening funnel log.
 
 **⚠ COUNT GATE (L3 Principle 11 — MANDATORY):** After validation, programmatically count valid molecules:
 ```python
 # Example: count valid SMILES in the list
-valid_count = sum(1 for s in smiles_list if is_valid)
+valid_count = sum(1 for row in validation_result["valid_res"] if row["is_valid"])
 ```
 Record: "Input: X molecules → Valid: Y molecules → Invalid: Z molecules (reasons: ...)". The count Y must come from the actual validation results, not from memory or expectation.
 
-**Step 3 — Property pre-filter (if strategy requires it).** Call `calc_molecule_descriptors` (group="drug_chemistry") for QED and Lipinski violations. Apply the following default thresholds (adjust if user specifies otherwise):
+**Step 3 — Property pre-filter (if strategy requires it).** Call `calc_molecule_descriptors` on DrugSDA-Tool with the validated `smiles_list`. Use `group="drug_chemistry"` for QED and Lipinski violations and `group="basic"` for MW. Read input-aligned `metrics` from each call. Apply the following default thresholds (adjust if user specifies otherwise):
 
 | Criterion | Default threshold | When to relax |
 |-----------|------------------|---------------|
@@ -77,7 +77,7 @@ Record: "Input: X molecules → Valid: Y molecules → Invalid: Z molecules (rea
 
 **⚠ COUNT GATE after filtering:** Programmatically count how many molecules passed. Record: "Pre-filter input: Y molecules → Passed: P molecules → Eliminated: Y-P molecules (Lipinski>2: A; QED<0.2: B; MW out of range: C)".
 
-**Step 4 — Format conversion.** Call `convert_smiles_to_format` (SMILES → PDBQT for QuickVina). Record conversion failures.
+**Step 4 — Format conversion.** On DrugSDA-Tool, call `convert_smiles_to_format(inputs=filtered_smiles, target_format="pdbqt")`, using the validated SMILES when the optional filter was skipped. Take each successful `output_file` from `convert_results`, including available results from a `partial_success` response. Record conversion failures.
 
 **⚠ COUNT GATE after conversion:** Count successful conversions. Record: "Conversion input: P molecules → Successful: Q molecules → Failed: P-Q molecules".
 
@@ -138,7 +138,7 @@ After the baseline docking, record the EXACT parameters used in `run_log.md`:
 
 In all subsequent rounds, retrieve and reuse these locked parameters. **Do NOT re-run pocket detection** — the pocket does not change between rounds; only the ligand changes.
 
-**Dual-tool detection (L3 Principle 3, when no co-crystal ligand is available).** Run both `detect_pockets_fpocket` and `pred_pocket_prank` on `prepared_pdb`.
+**Dual-tool detection (L3 Principle 3, when no co-crystal ligand is available).** Run `detect_pockets_fpocket(pdb_file=tool_prepared_pdb)` on DrugSDA-Tool and read `pockets`. Upload the same prepared PDB to DrugSDA-Model using `molclaw-file-transfer`, then call `pred_pocket_prank(pdb_file_path=model_prepared_pdb)` and read `pred_pockets`. Use the reported pocket coordinates for comparison.
 
 **Consensus logic:**
 
@@ -146,7 +146,7 @@ In all subsequent rounds, retrieve and reuse these locked parameters. **Do NOT r
 |-----------|--------|
 | Top-1 pockets within 5 Å of each other | High confidence. Use fpocket coordinates. |
 | 5–10 Å apart | Moderate confidence. Use the midpoint. |
-| ≥ 10 Å apart | **Divergence.** Report both pockets. Use the one with the higher druggability score by default, but note the alternative in the report. |
+| ≥ 10 Å apart | **Divergence.** Report both pockets. Use the source-specific pocket evidence to choose and report the alternative. fpocket druggability scores and P2Rank confidence probabilities use different scoring methods. |
 
 ### Docking Box Size (L3 Principle 18 — HARD CONSTRAINT)
 
@@ -165,7 +165,7 @@ In all subsequent rounds, retrieve and reuse these locked parameters. **Do NOT r
 
 ## Phase 4: Receptor Format Conversion
 
-Call `convert_pdb_to_pdbqt_dock` on `prepared_pdb`. If it fails, re-run `fix_pdb` with `replace_nonstandard=True` and retry once.
+On DrugSDA-Tool, call `convert_pdb_to_pdbqt_dock(pdb_file_path=prepared_pdb)` and use `output_file` as the receptor PDBQT. If conversion fails, verify whether the receptor was repaired with `replace_nonstandard=True` (the current default). If it was not, repair it with that setting and retry once using `fix_pdb_file_path`.
 
 ### Post-Conversion Download (L3 Principle 14)
 
@@ -178,7 +178,7 @@ Before docking execution, search for experimentally validated binders of the tar
 
 1. PubMed search: `"[target name] inhibitor IC50"` or `"[target name] crystal structure ligand"` (retmax=10)
 2. If known binders are found with published binding data:
-   - Retrieve their SMILES via `compound_retrieve` (by compound name) and include them in the docking run alongside the task's candidate molecules.
+   - Retrieve their SMILES via `fetch_smiles_by_compound_name(compound_names=...)` on DrugSDA-Tool and include them in the docking run alongside the task's candidate molecules.
    - Their docking scores serve as **internal validation benchmarks** — if a known nanomolar binder docks with a poor score (positive or near zero), the docking setup (box position, receptor conformation) may need troubleshooting.
    - Record in `run_log.md`: `[LR] Known binder controls: [compound names with PMID]. Purpose: docking validation (Principle 9).`
 3. This directly supports L3 Principle 9 (cross-validation) and Principle 13 Level 4 (proper literature citation).
@@ -187,7 +187,7 @@ Before docking execution, search for experimentally validated binders of the tar
 
 ## Phase 5: Docking Execution
 
-**Primary method — QuickVina2.** Convert each ligand to PDBQT with `convert_smiles_to_format`. Call `dock_molecule` with the two PDBQT paths and three-element `center` and `size` arrays. Collect `best_affinity` (kcal/mol, more negative = better) and `output_file`.
+**Primary method — QuickVina2.** Convert each ligand to PDBQT with `convert_smiles_to_format`. On DrugSDA-Tool, call `dock_molecule` with the `receptor_file` and `ligand_file` PDBQT paths, `engine="qvina2.1"`, and three-element `center` and `size` arrays in Å. Collect `best_affinity` (kcal/mol, more negative = better) and `output_file`.
 
 ### Checkpoint A — Immediate Sanity Check After Each Docking (L3 Principle 12)
 
@@ -218,23 +218,28 @@ Log every retry attempt and its outcome in `run_log.md`. If ALL molecules in a b
 **After EACH successful docking, download the docking pose file:**
 
 ```python
-# Download docking pose PDBQT for each molecule
-response = await client.session.call_tool(
+# Direct MCP SDK example with a client connected to DrugSDA-Tool
+import base64
+from pathlib import Path
+
+response = await tool_client.session.call_tool(
     "download_file_from_server",
     arguments={"file_path": result["output_file"]}
 )
-dl = client.parse_result(response)
-local_path = f"step{N}_mol{i:02d}_docking_pose.pdbqt"
-with open(local_path, "wb") as f:
-    f.write(base64.b64decode(dl["base64_string"]))
-# Verify: os.path.getsize(local_path) > 0
+dl = tool_client.parse_result(response)
+pose_bytes = base64.b64decode(dl["base64_string"], validate=True)
+if not pose_bytes:
+    raise ValueError("Downloaded docking pose is empty")
+local_path = Path(f"step{N}_mol{i:02d}_docking_pose.pdbqt")
+local_path.write_bytes(pose_bytes)
 ```
 
 **A docking step is NOT considered complete until the pose file has been downloaded and verified.** These pose files are Category A (user-critical) outputs — they are essential for downstream analysis, user verification, and visualization.
 
 **Supplementary methods (when to use):**
-- **DiffDock:** The `diffdock_auto` tool is not deployed on the current MCP server and must not be called. If the user supplies external DiffDock results, its confidence score is valid only for comparing poses of the same molecule, never for ranking different molecules.
-- **Boltz-2 rapid screen:** Use when a fast "can it bind?" filter is needed before expensive docking (Tier 2 in the four-tier strategy). Returns binding probability and predicted log₁₀(IC₅₀). **Download the complex CIF file** from Boltz-2 output (`complex_cif_file` field).
+- **External DiffDock results:** If the user supplies these results, use confidence scores to compare poses of the same molecule only.
+- **Boltz-2 rapid screen:** Use when a fast "can it bind?" filter is needed before expensive docking (Tier 2 in the four-tier strategy). Call `pred_binding_affinity_boltz2` on DrugSDA-Model with `protein` (chain and sequence records) and the ligand `smiles`. Read `affinity_probability_binary` and `affinity_pred_value` (log₁₀ of IC₅₀ in μM). Download the `complex_cif_file` using the Model service transfer route in `molclaw-file-transfer`.
+- **KarmaDock:** On DrugSDA-Model, use `karmadock_tool` with the Model-side `ligand_smi`, `protein_file`, and `crystal_ligand_file`. The co-crystal ligand must be a receptor-aligned MOL2. Use the score CSV and available pose SDFs reported under `key_files`, relative to `output_dir`.
 
 ## Phase 6: Result Ranking and Evaluation
 
@@ -248,9 +253,12 @@ Before constructing any ranking table, programmatically count:
 ```python
 # Verify counts match actual data files
 import json
-scores = json.load(open("docking_results.json"))  # or however stored
-count_success = sum(1 for s in scores.values() if s < 0)
-count_failed = len(scores) - count_success
+# Store one entry per attempted molecule, with null for a missing score.
+with open("docking_results.json") as f:
+    scores = json.load(f)
+count_entered = len(scores)
+count_success = sum(1 for score in scores.values() if score is not None and score < 0)
+count_failed = count_entered - count_success
 ```
 
 Record verified counts in `run_log.md`: "Docking: Q molecules attempted → S docked successfully → F failed (reasons: ...)".
@@ -259,11 +267,11 @@ Record verified counts in `run_log.md`: "Docking: Q molecules attempted → S do
 
 **Basic ranking:** Sort by affinity ascending (more negative = better).
 
-**EquiScore rescoring (for Top candidates, up to 20 molecules).** Call `equiscore_pocket` → `equiscore_screen`. EquiScore scores are higher = better (opposite to Vina). Use rank fusion, not raw score addition.
+**EquiScore rescoring (for Top candidates, up to 20 molecules).** Follow Skill 8 Module 1 for the DrugSDA-Model `equiscore_pocket` → `equiscore_screen` handoff, including transfer of the prepared receptor and pose-preserving docking SDF. EquiScore scores are higher = better (opposite to Vina). Use rank fusion, not raw score addition.
 
-**Post-EquiScore download:** Download any SDF files generated during EquiScore pocket extraction (`single_sdf_dir`). These are Category A files needed for interaction analysis.
+**Post-EquiScore download:** Download the individual Model-side SDF files generated during EquiScore pocket extraction (`single_sdf_dir`) via `molclaw-file-transfer`. These are Category A files needed for interaction analysis.
 
-**Interaction analysis (for final candidates, up to 10 molecules).** Run `molclaw-interaction-visualizer` on each top candidate's docking pose. For batch fingerprint comparison across all candidates simultaneously, optionally supplement with `prolif_docking`.
+**Interaction analysis (for final candidates, up to 10 molecules).** Run `molclaw-interaction-visualizer` on each top candidate's docking pose. For batch fingerprint comparison across all candidates simultaneously, optionally supplement with `prolif_docking` as described in Skill 8 Module 2B.
 
 ```bash
 # Per-candidate deep analysis (PRIMARY — run for each top candidate)

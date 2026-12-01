@@ -42,7 +42,7 @@ Upon receiving any drug discovery task, complete the following analysis before i
 
 **Step three — plan the execution path.** Decompose the task into ordered stages. Clarify which stages have strict dependencies (e.g., structure must exist before docking), which can be parallelized or skipped (e.g., skip structure preparation if the user has already provided a clean PDB), and which stage is the most computationally expensive bottleneck (typically MD simulation or large-scale docking). Before the bottleneck stage, prioritize faster methods for pre-screening to reduce the computational load.
 
-**Step four — anticipate file collection needs.** Identify which pipeline steps will produce structure files, image files, or other critical outputs. Plan explicitly which files must be downloaded from the SCP server at each step (see Chapter 4, Principles 14–16). Do not defer this planning — file collection must be integrated into the execution plan from the start.
+**Step four — anticipate file collection needs.** Identify which pipeline steps will produce structure files, image files, or other critical outputs. Plan explicitly which files must be downloaded from their producing service at each step (see Chapter 4, Principles 14–16). Do not defer this planning — file collection must be integrated into the execution plan from the start.
 
 **Step five — anticipate residue numbering issues.** If the task references specific residue numbers (e.g., "confirm interaction with Met793"), determine which numbering scheme the task uses (usually UniProt or literature numbering). Check whether the protein structures to be used employ a different scheme. If a mapping will be needed, plan the mapping step explicitly (see Chapter 5, Principle 17). Record the anticipated mapping in the execution plan.
 
@@ -52,7 +52,7 @@ Upon receiving any drug discovery task, complete the following analysis before i
 
 The core logic of drug discovery is a funnel — progressively narrowing a large pool of candidates to a small set of high-quality hits. Each tier uses more accurate but more expensive methods. The recommended general tiering strategy is as follows.
 
-**Tier 1 (seconds per molecule): physicochemical property and drug-likeness filtering.** Use the RDKit descriptor suite and drug-likeness tools to eliminate obviously unqualified molecules. Typical elimination rate: 20–40%.
+**Tier 1 (seconds per molecule): physicochemical property and drug-likeness filtering.** Use the RDKit descriptor suite and drug-likeness tools to eliminate obviously unqualified molecules. The current descriptor tool, `mcp__molclaw-scp__calc_molecule_descriptors`, takes `smiles_list` and a `group`. Pass the intended group explicitly. The default, `basic`, returns only basic properties. Check each input-aligned result for an error before counting the molecule. Use `mcp__molclaw-scp__predict_admet` for ADMET-AI estimates, with either `smiles_list` or a Tool-side `smiles_file`. Typical elimination rate: 20–40%.
 
 **Tier 2 (seconds to minutes per molecule): docking assessment.** Use QuickVina or KarmaDock to evaluate geometric complementarity with the target. Note that docking scores are ranking tools, not absolute affinities. Docking box dimensions must be at least 25 Å per axis (see Chapter 5, Principle 18).
 
@@ -238,11 +238,11 @@ All quantitative results in the report MUST originate from actual tool computati
 
 ## Chapter 4. File Collection and Data Provenance
 
-> This chapter addresses the systematic problem of incomplete file collection. Every structure file, image file, and critical data file produced during execution must be downloaded from the SCP server to the local workspace. A missing file cannot be recovered after the session ends.
+> This chapter addresses the systematic problem of incomplete file collection. Every structure file, image file, and critical data file produced during execution must be collected from its producing service into the local workspace during the session.
 
 ### Principle 14: Mandatory Collection of ALL Structure Files
 
-Every molecular structure file generated during execution — whether it is an intermediate processing artifact or a final result — MUST be downloaded from the SCP server to the local workspace using the file-transfer skill (`download_file_from_server` → local decode and save). The guiding principle is **over-download rather than under-download.**
+Keep every intermediate and final molecular structure file in the local workspace. Use the [L1 file-transfer skill](../L1_tools/molclaw-file-transfer/SKILL.md) for artifacts produced by remote tools.
 
 **Structure file formats to collect:** PDB, PDBQT, SDF, MOL2, CIF, GRO, XTC, DCD, NC, TRR, PSF, PRM, TOP, TPR.
 
@@ -250,39 +250,24 @@ Every molecular structure file generated during execution — whether it is an i
 
 | Tool Category | Specific Tools | Structure Output Fields to Download |
 |--------------|----------------|-------------------------------------|
-| Molecular docking | QuickVina, KarmaDock, EquiScore-docking | QuickVina `output_file` (PDBQT); KarmaDock `key_files.pose_sdf_files`; EquiScore `predictions_path` plus pose inputs |
-| Binding affinity prediction | Boltz-2 | `complex_cif_file` (protein–ligand complex CIF) |
+| Molecular docking | QuickVina (Tool), KarmaDock (Model) | QuickVina `output_file` (PDBQT), KarmaDock `key_files.pose_sdf_files` relative to `output_dir` |
+| Small-molecule affinity prediction | Boltz-2 (Model) | `complex_cif_file` (protein–ligand complex CIF) |
 | Protein structure prediction | ESMFold | Predicted PDB file |
 | Complex structure prediction | Chai-1 | Predicted complex PDB/CIF files |
 | Protein-protein docking | HDOCK | Docked complex PDB |
 | MD simulation | OpenMM, GROMACS | Trajectory (XTC/DCD), final frame (PDB/GRO), topology (TOP/PSF) |
 | Free energy calculation | gmx_MMPBSA | Energy files, intermediate structures |
 | Coarse-grained simulation | GoCA, OpenAWSEM | Output PDB, trajectory |
-| Protein repair | fix_pdb, pdbfixer | Repaired PDB |
-| Format conversion | convert_smiles_to_format, convert_pdb_to_pdbqt_dock | Converted structure files |
+| Protein repair | `fix_pdb` (Tool) | `fix_pdb_file_path` |
+| Format conversion | `convert_smiles_to_format`, `convert_pdb_to_pdbqt_dock` (Tool) | Each successful converter result’s `output_file` in `convert_results` for SMILES, or the top-level `output_file` for receptor PDBQT |
 | Sequence design | ProteinMPNN → ESMFold | Designed structure after validation |
 
-**Implementation protocol — execute after EVERY tool call that returns a structure file path:**
+**Implementation protocol for returned artifact paths.**
 
-```python
-# Standard download pattern for ANY structure file
-import base64
-
-server_path = result["output_file"]  # or "complex_cif_file", "docking_res_file", etc.
-response = await client.session.call_tool(
-    "download_file_from_server",
-    arguments={"file_path": server_path}
-)
-dl = client.parse_result(response)
-
-local_filename = "stepNN_descriptive_name.ext"  # Use step-numbered naming
-with open(local_filename, "wb") as f:
-    f.write(base64.b64decode(dl["base64_string"]))
-
-# VERIFY the download succeeded
-import os
-assert os.path.getsize(local_filename) > 0, f"Download failed: {local_filename} is empty"
-```
+1. Read the tool result and check its status. Use its documented file fields. Resolve relative members of `key_files` against the returned `output_dir` when the tool documents those members as relative. Record the producing service and remote path.
+2. For DrugSDA-Model, call `mcp__molclaw-model__download_file_from_server_scp` with the Model-side `file_path`, then GET the returned `download_url` as bytes. The HTTP gateway limit is 8 MiB per GET response.
+3. For DrugSDA-Tool, call `mcp__molclaw-scp__download_file_from_server` with a Tool-readable `file_path`. Supply a workspace `local_file_path` when the client advertises it. With a direct MCP SDK, decode the returned `base64_string` into the local file. The raw SDK names omit the `mcp__molclaw-…__` prefix and require the session for the owning service.
+4. Check that the local file exists and is nonempty before recording it in the file inventory. For a downstream call on the other service, upload those bytes to the destination and use the destination’s returned `save_file`.
 
 **A tool call is NOT considered complete until its structure output files have been successfully downloaded and verified.** Do not proceed to the next pipeline step with undownloaded structure files.
 
@@ -298,15 +283,17 @@ Every image file generated during execution must be downloaded using the same fi
 
 | Analysis Type | Tool/Step | Expected Image Output |
 |--------------|-----------|----------------------|
-| Interaction fingerprint analysis (batch/trajectory) | ProLIF (docking, md, protein-protein modes) | Interaction heatmap, frequency barplot |
-| Interaction analysis + visualization (MCP; local CLI also bundled) | interaction_visualizer | diagram2d_*.png (Schrödinger-style 2D), residue_bar_*.png, interface_heatmap_*.png, interface_network_*.png, pymol_*_{front,side,top}.png |
+| Interaction fingerprint analysis (batch/trajectory) | ProLIF | Plots produced from fingerprint or frequency tables, where applicable |
+| Small-molecule interaction analysis and visualization (local CLI also bundled) | `mcp__molclaw-model__interaction_visualizer` | Collect the reported images in `key_files`, which can include a 2D ligand diagram, residue bar plot, and PyMOL views |
 | MD trajectory analysis | GROMACS/OpenMM analysis | RMSD plot, RMSF plot, contact persistence |
 | Energy decomposition | gmx_MMPBSA analysis | Per-residue energy contribution plot |
 | Structure quality assessment | ESMFold/Chai-1 | pLDDT coloring, confidence maps |
 | Docking visualization | Post-docking analysis | Binding mode images |
 | Optimization trajectory | Iterative tasks | Property evolution charts |
 
-**When a tool returns an `output_dir` field:** List all files in that directory (`ls output_dir`). Download every file with an image extension. Also download CSV/TSV data files that might accompany the images.
+Collect accompanying data tables as well. For example, EquiScore returns the score table at `predictions_path`. Retain its input pose files separately.
+
+**When a tool returns an `output_dir` field:** Start with the file paths or manifest returned by the tool. If the output directory is accessible to the current client, check its listing for additional images and accompanying CSV/TSV files. A server-side directory is service-local. Record any expected output whose path could not be resolved or downloaded.
 
 **Encourage visualization.** Whenever a task involves analysis that could benefit from visual representation (interaction patterns, property trajectories, structural comparisons), actively generate and download visualizations even if the task does not explicitly request them. A picture communicates faster than a table.
 
@@ -340,7 +327,7 @@ Different tools and databases use different residue numbering schemes for the sa
 |--------|--------------|--------------------------|
 | **UniProt canonical** | Full-length precursor sequence; used in most modern literature and task descriptions | Met793 |
 | **PDB author numbering** | Set by crystallographers; stored in ATOM records of PDB files; may include offsets and insertion codes (e.g., 100A) | Met769 (in PDB 1M17, offset = −24) |
-| **Tool-internal sequential** | Prediction tools (ESMFold, Boltz-2, Chai-1, ProteinMPNN) renumber from 1 based on the input sequence, ignoring the original numbering | Met125 (if input starts at EGFR residue 669) |
+| **Tool-internal sequential** | A structure prediction tool may number residues from 1 using the input sequence | Met125 (if input starts at EGFR residue 669) |
 | **Analysis tool output** | interaction-visualizer, ProLIF, PLIP, gmx_MMPBSA report residue numbers as found in whatever PDB file was given as input | Matches whichever PDB was used as input |
 
 **Mandatory mapping protocol:**
@@ -349,8 +336,8 @@ Different tools and databases use different residue numbering schemes for the sa
 
 **(b) Before the first residue-specific analysis:** Build a complete mapping table. Methods for establishing the mapping:
 
-- **For RCSB PDB files:** Extract the DBREF record (`grep DBREF protein.pdb`), which directly provides the UniProt-to-PDB offset. Example: `DBREF  1M17 A  696  1022  UNP    P00533   720   1046` means PDB_resnum + 24 = UniProt_resnum.
-- **For predicted structures:** The tool numbers residues 1, 2, 3, ... starting from the first residue of the input sequence. Determine which UniProt residue corresponds to position 1 in the input, then add the offset.
+- **For RCSB PDB files:** Extract the DBREF record (`grep DBREF protein.pdb`), which can establish a UniProt-to-PDB offset within a continuous mapped segment. Example: `DBREF  1M17 A  696  1022  UNP    P00533   720   1046` means PDB_resnum + 24 = UniProt_resnum.
+- **For predicted structures:** If numbering starts at 1, verify where the input sequence begins in the reference and confirm the alignment is contiguous before applying an offset. Use residue-by-residue mapping for gaps or insertions.
 - **For multiple numbering systems in one task:** Build a multi-column mapping table covering all schemes simultaneously.
 
 **(c) Record the mapping table in `run_log.md`:**
@@ -383,7 +370,7 @@ Boltz-2 input starts at UniProt residue 669, so Boltz-2_internal = UniProt − 6
 
 **Concrete implementation: `residue_mapper` MCP tool**
 
-The deployed `residue_mapper` tool automates the mapping protocol. It supports arithmetic mapping for predicted structures when `input_seq_start` is known, DBREF-based mapping for RCSB PDB files, and sequence alignment as fallback.
+The DrugSDA-Model tool `mcp__molclaw-model__residue_mapper` automates the mapping protocol. Use its raw name, `residue_mapper`, when calling from a Model-side SDK session. Resolve the input path on Model before invoking the tool. It supports arithmetic mapping for predicted structures when `input_seq_start` is known, DBREF-based mapping for RCSB PDB files, and sequence alignment as fallback.
 
 Typical invocations the agent should use:
 
@@ -410,15 +397,15 @@ response = await client.session.call_tool("residue_mapper", arguments={
 mapping_result = client.parse_result(response)
 ```
 
-The result returns `output_dir` and a relative `mapping_file`, together with mapping counts and optional `query_results`. Save the mapping artifact with the run and reference it whenever interpreting residue-specific analysis results.
+Read `mapping_file` and optional `query_results` from the result. Resolve the mapping path against `output_dir` if the returned path is relative. Verify the chain and amino-acid identity, record unmapped positions, and collect the mapping artifact with the run.
 
-**Tool-level offset support: `interaction_visualizer`.** The MCP tool accepts `resid_offset=N` (where `N = UniProt_number − PDB_number`). When this parameter is set, all CSV outputs include a `rec_resid_mapped` column with the offset already applied. This eliminates the need for post-hoc mapping when using this tool. Compute the offset from the `residue_mapper` MCP output or from known sequence alignment before invoking the visualizer.
+**Tool-level offset support: `interaction_visualizer`.** In ligand mode, the Model tool accepts `resid_offset` as UniProt residue number minus PDB residue number. Use this calculation when the relevant chain has a verified constant offset. For insertions, gaps, or differing offsets by chain, translate the reported residue identifiers with the explicit mapping table.
 
 ### Principle 18: Docking Parameter Safeguards
 
 For all grid-based molecular docking methods (QuickVina, AutoDock Vina, and analogous tools), the following hard parameter constraints apply.
 
-**Minimum docking box size: 25 Å per dimension.** Never set `size_x`, `size_y`, or `size_z` below 25.0 Å. If the pocket detection tool returns dimensions smaller than 25 Å on any axis, override that axis to 25.0. A docking box that is too small will clip the ligand search space, miss valid binding poses, or cause the docking engine to return errors or abnormally positive scores.
+**Minimum docking box size: 25 Å per dimension.** For QuickVina on Tool, pass the three pocket center coordinates as `center` and the three box lengths in Å as `size` to `mcp__molclaw-scp__dock_molecule`. The `center_x/y/z` and `size_x/y/z` values are pocket output fields. Clamp each length to at least 25.0 Å when forming `size`. A docking box that is too small will clip the ligand search space, miss valid binding poses, or cause the docking engine to return errors or abnormally positive scores.
 
 **Progressive box enlargement on failure.** If docking returns an error, a positive affinity score, or no valid pose, do NOT immediately declare failure. Retry with progressively larger boxes:
 
@@ -597,4 +584,4 @@ The `run_log.md` must include a complete File Inventory listing every file in th
 | 23 | Capability Landscape Mapping | 8 (Supplement) | Data flow connectivity map; A/B/C feasibility grading; scientific value heuristics; problem discovery |
 | 24 | Autonomous Workflow Authoring | 8 (Supplement) | Draft workflow standards; paradigm matching; scope limits |
 | 25 | Experiential Crystallization | 8 (Supplement) | Triggers T1–T5; five-step process; failure-triggered retrieval; skill revision protocol; mandatory post-execution self-assessment |
-| 26 | Capability Boundary Self-Awareness | 8 (Supplement) | Three boundary dimensions; methodological precision table; dynamic update; honest communication |
+| 26 | Capability Boundary Self-Awareness | 8 (Supplement) | Four boundary dimensions; methodological precision table; dynamic update; honest communication |

@@ -44,22 +44,24 @@ Before the agent attempts any task not covered by an existing L2 workflow, or wh
 
 ### 23.1 Tool Capability Inventory
 
-The agent should maintain a functional understanding of its tool ecosystem organized by computational capability rather than by individual tool name. The capability categories are:
+The agent should maintain a functional understanding of its tool ecosystem organized by computational capability rather than by individual tool name. Use the linked [L1 tool references](../L1_tools/) and the current MCP tool list to verify the service, arguments, defaults, and output fields. The **Tool** and **Model** labels below refer to DrugSDA-Tool (`molclaw-scp`) and DrugSDA-Model (`molclaw-model`), respectively. Tool identifiers shown in backticks in the tables are raw names for direct MCP SDK sessions. In Claude use the server-qualified name exposed by the harness. Follow [L1 file transfer](../L1_tools/molclaw-file-transfer/SKILL.md) when a produced artifact must move between services, and record the new path returned by the destination.
+
+The capability categories are:
 
 | Capability Domain | Representative Tools | Input → Output |
 |------------------|---------------------|----------------|
 | Structure acquisition | RCSB PDB, UniProt, AlphaFold DB, ESMFold, Chai-1 | Identifier/sequence → 3D structure |
-| Pocket detection | fpocket, P2Rank | Protein structure → binding site coordinates |
-| Molecular generation | REINVENT4 (6 modes), LLM-guided design | Seed/scaffold → novel molecules |
-| Molecular docking | QuickVina, KarmaDock | Protein + ligand → binding pose + score |
-| Interaction analysis | interaction_visualizer (MCP, primary; local CLI also bundled), ProLIF (MCP, batch/trajectory), PLIP | Complex structure → interaction fingerprint / visualization / decision JSON |
-| Affinity prediction | Boltz-2, EquiScore | Protein-ligand pair → predicted affinity |
-| Property computation | RDKit (8 modules), ADMET-AI | SMILES → physicochemical/ADMET profile |
+| Pocket detection | `detect_pockets_fpocket` (Tool), `pred_pocket_prank` (Model) | Protein structure → candidate binding site coordinates |
+| Small-molecule generation | REINVENT4, including `generate_molecules_denovo` and `optimize_molecule_mol2mol` (Tool), and LLM-guided design | Generation settings or seed/scaffold → candidate molecules |
+| Small-molecule docking | `dock_molecule` (QuickVina engine by default, Tool), `karmadock_tool` (Model) | Receptor + small molecule → binding pose + score |
+| Small-molecule interaction analysis | `interaction_visualizer` (single pose, Model; local CLI also bundled), `prolif_docking` (pose batches, Model), `prolif_md` (trajectories, Model) | Pose or trajectory → interaction table, fingerprint or visualization |
+| Small-molecule affinity prediction and pose rescoring | `pred_binding_affinity_boltz2`, `equiscore_pipeline` (Model) | Protein sequence + SMILES → predicted affinity, or docked poses + receptor → EquiScore ranking |
+| Property computation | `calc_molecule_descriptors` (RDKit, eight `group` values), `predict_admet` (ADMET-AI), both on Tool | SMILES → descriptor groups or ADMET model estimates |
 | Dynamics simulation | GROMACS, OpenMM, GoCa, OpenAWSEM | Structure → trajectory → ensemble |
 | Free energy | gmx_MMPBSA | Trajectory → ΔG decomposition |
 | Protein stability & mutation | FoldX (8 modes: RepairPDB, Stability, BuildModel, AlaScan, PositionScan, Pssm, AnalyseComplex, SequenceDetail) | Protein structure (± mutations) → ΔG, ΔΔG, interface energy, per-residue decomposition, PSSM |
 | Protein design | ProteinMPNN, Chroma | Target structure → designed sequence/structure |
-| Utility | RDKit similarity, SMILES editor, residue mapper, file transfer | Format conversion, mapping, validation |
+| Utility | `calc_morgan_similarity` (Tool), SMILES editing, residue mapping, file transfer | Similarity, format conversion, mapping, validation |
 
 ### 23.1a Data Flow Connectivity Map
 
@@ -67,21 +69,21 @@ The capability inventory (Section 23.1) describes what each tool does in isolati
 
 | Data Type | Produced By | Consumed By |
 |-----------|------------|-------------|
-| Clean protein PDB | L2-01 (pdbfixer, fix_pdb) | Docking (quickvina), Pocket detection (fpocket, p2rank), MD (openmm), CG sim (goca, openawsem), Protein design (proteinmpnn), FoldX repair (foldx_tool repairpdb) |
+| Clean receptor PDB | `fix_pdb` (Tool), see `fix_pdb_file_path` | Pocket detection, receptor conversion for small-molecule docking, MD (openmm), CG sim (goca, openawsem), Protein design (proteinmpnn), FoldX repair (foldx_tool repairpdb) |
 | FoldX-repaired PDB | foldx_tool (repairpdb) | foldx_tool (all other modes: stability, buildmodel, analysecomplex, alascan, positionscan, pssm, sequencedetail) |
 | Stability ΔG | foldx_tool (stability) | Mutation comparison (before/after), Design validation (L2-10 Scene E cross-check) |
 | Mutation ΔΔG | foldx_tool (buildmodel, positionscan) | Mutation ranking and selection (L2-10 Scene B), Thermostability design (L2-10 Scene F) |
 | Interface interaction energy | foldx_tool (analysecomplex) | Interface assessment (L2-06 fast path, L2-08 Module 2C), Binder validation (L2-09) |
 | AlaScan ΔΔG per-residue | foldx_tool (alascan with chains) | Hotspot identification, Peptide target_residues (L2-09 Step 2), Residue classification (L2-10 Scene F) |
 | PSSM matrix | foldx_tool (pssm) | Affinity maturation (L2-09 Round 2), Position tolerance analysis (L2-10) |
-| Pocket coordinates + box | fpocket, p2rank | Docking box definition (quickvina, karmadock) |
-| Ligand SMILES | User input, REINVENT4, LLM design, PubChem retrieval | Docking (quickvina), Property calc (rdkit modules, admet_ai), Affinity pred (boltz2), Similarity (morgan_fp), SMILES editor |
-| Docked pose (PDBQT/SDF) | quickvina, karmadock | Interaction analysis (interaction-visualizer primary, prolif for batch, plip), Rescoring (equiscore), Visualization |
-| Interaction fingerprint | interaction-visualizer (primary), prolif (batch/trajectory), plip | SAR reasoning (agent), Selectivity comparison (cross-target), Optimization diagnosis |
-| Interaction visualization (2D diagram, 3D rendering, decision JSON) | interaction-visualizer | L2 Report assembly, Agent decision loop (top_residues/hot_partner_sites), L2-05 optimization diagnosis (partner_site.csv) |
-| Binding affinity score | boltz2, equiscore, quickvina score | Ranking, Iterative optimization seed selection, Convergence assessment |
-| ADMET profile | admet_ai | Filtering, Multi-objective optimization, Safety assessment, Deterioration monitoring |
-| Physicochemical properties | rdkit (8 modules) | Drug-likeness filtering, QED computation, Optimization diagnosis, Constraint checking |
+| Pocket coordinates + box | fpocket or P2Rank | Define an appropriate region for the selected docking method. QuickVina takes three-element `center` and `size` arrays in Å |
+| Ligand SMILES | User input, REINVENT4, LLM design, `fetch_smiles_by_compound_name` (Tool) | Property calculation, similarity, SMILES editing, small-molecule affinity prediction, ligand conversion for docking |
+| Docked small-molecule pose (PDBQT/SDF) | `dock_molecule` (Tool), `karmadock_tool` (Model) | `interaction_visualizer` for one pose, `prolif_docking` for batches, EquiScore for rescoring |
+| Small-molecule interaction fingerprint | Interaction visualizer or ProLIF according to input type | SAR reasoning (agent), selectivity comparison, optimization diagnosis |
+| Small-molecule interaction visualization and decision data | `interaction_visualizer` in `ligand` mode (Model) | L2 report assembly, L2-05 ligand-site diagnosis using the partner-site table |
+| Docking score, rescoring value, or predicted affinity | QuickVina, EquiScore, or Boltz-2 respectively | Ranking, iterative optimization seed selection, convergence assessment. Keep the score type and units with each result |
+| ADMET profile | `predict_admet` (Tool) | Filtering, multi-objective optimization, and deterioration monitoring |
+| Physicochemical properties | `calc_molecule_descriptors` (Tool), with an explicit `group` for each needed RDKit category | Drug-likeness filtering, optimization diagnosis, constraint checking |
 | MD trajectory | openmm, gromacs | Free energy (gmx_mmpbsa), Interaction dynamics (prolif_md), Conformational analysis |
 | CG trajectory | goca, openawsem | Frame extraction → PULCHRA reconstruction |
 | All-atom ensemble (multiple PDBs) | PULCHRA from CG, openmm frames, bioemu | Per-conformation pocket detection, Ensemble docking, Conformational diversity analysis |
@@ -120,7 +122,7 @@ The capability inventory (Section 23.1) describes what each tool does in isolati
 | FoldX PSSM → per-position optimal AA → ProteinMPNN constrained redesign | Can energy-based mutation scanning constrain sequence design space to improve design success rate? | A | Pipeline (A), connects FoldX to L2-10 |
 | FoldX AnalyseComplex (fast, minutes) → top N candidates → MMPBSA (precise, hours) | Can two-stage interface energy evaluation maintain accuracy while reducing computational cost? | A | Pipeline (A), connects FoldX fast screening to L2-06 |
 | FoldX PositionScan (all interface positions) → mutation landscape heatmap → focused experimental validation | Can systematic computational mutation landscapes directly guide experimental alanine scanning or deep mutational scanning validation? | A | Pipeline (A), standalone or connects to L2-10 |
-| [LR] PubMed literature search → known binder retrieval → compound-retrieve → docking comparison with literature controls | Can literature-informed virtual screening improve hit identification over blind screening by providing validated positive controls? | A | Pipeline (A), connects LR to L2-02 | <!-- NEW -->
+| [LR] PubMed literature search → known small-molecule ligand retrieval → `fetch_smiles_by_compound_name` → docking comparison with literature controls | Can literature-informed virtual screening improve hit identification over blind screening by providing validated positive controls? | A | Pipeline (A), connects LR to L2-02 | <!-- NEW -->
 | [LR] PubMed SAR search → functional group identification → SMILES fg-editor → targeted optimization | Can published SAR directly guide computational molecular optimization to break stagnation? | A | Pipeline (A), connects LR to L2-05 | <!-- NEW -->
 | [LR] PubMed binding affinity search → experimental ΔG retrieval → MMPBSA cross-validation | Can literature binding data validate or calibrate MMPBSA computational predictions? | A | Pipeline (A), connects LR to L2-06 | <!-- NEW -->
 
@@ -132,7 +134,7 @@ When confronting a task with no matching L2 workflow, classify it into one of th
 
 **Grade A — Fully Executable.** All of the following conditions are satisfied:
 
-1. Every computational step required by the task maps to at least one deployed, accessible tool in the SCP ecosystem.
+1. Every computational step required by the task maps to at least one deployed, accessible tool on a configured MolClaw MCP service or in the documented local runtime.
 2. The data flow between steps is compatible: each step's output format can serve as the next step's input, either directly or through a known format conversion tool.
 3. At least one clear, quantitative success criterion exists or can be defined (e.g., docking score threshold, property improvement target, structural quality metric).
 4. The expected computational time is within the session's resource limits.
@@ -206,7 +208,7 @@ A draft workflow MUST conform to the same structural template as expert-curated 
 
 4. **Phase-by-phase execution protocol** — with:
    - Numbered phases with clear objectives
-   - Specific tool invocations using correct SCP tool names (snake_case, never skill names)
+   - Specific invocations with the exposed MCP tool name, its service and schema, and file ownership at each handoff
    - Embedded quality-gate checkpoints after each phase (Principle 12, Checkpoint A format)
    - COUNT GATE blocks at every stage where molecule/structure counts change
    - MAPPING GATE blocks before any residue-specific analysis (if applicable)
@@ -269,7 +271,7 @@ Skill crystallization is a post-execution process that is TRIGGERED when any of 
 
 T5 crystallization differs from T1–T4 in its output type:
 - T5 does NOT produce a new workflow. Instead, it produces a **Failure Pattern Memo** — a structured document that is either: (a) appended to the relevant L1 skill's failure-and-recovery table as a new entry, or (b) saved as a standalone L1 skill documenting tool usage restrictions under the specific failure conditions.
-- The memo format includes: tool SCP name, failure condition (input characteristics that trigger the failure), failure signature (error message or output pattern), root cause analysis, recommended avoidance strategy, and alternative tools or approaches.
+- The memo format includes: MCP tool name and service, failure condition (input characteristics that trigger the failure), failure signature (error message or output pattern), root cause analysis, recommended avoidance strategy, and alternative tools or approaches.
 - T5 crystallization follows a simplified version of the five-step process (Section 25.2): only Steps 1, 4, and 5 are executed (trace extraction, failure documentation, and template formatting). Steps 2–3 (pattern abstraction and validation logic) are omitted because the output is a failure record, not a workflow template.
 
 Examples of T5 triggers observed in MolClaw benchmarking:
@@ -283,7 +285,7 @@ When a trigger fires, the agent executes the following five-step crystallization
 
 **Step 1: Trace Extraction.** From the execution log (`run_log.md`), extract the following elements:
 
-- The complete sequence of SCP tool calls, in order, with their parameters and return values
+- The complete sequence of MCP tool calls with their services, in order, with their parameters and return values
 - Every decision point where the agent chose between alternatives, with the choice made and the rationale
 - Every failure event, its diagnosis, and the recovery action taken
 - Every quality-gate checkpoint result (pass/fail/conditional)
@@ -427,7 +429,7 @@ The `skill-index.md` file is updated after each crystallization event, containin
 | # | Skill Name | Level | Trigger | Confidence | Date | Tools Involved | Source Task Summary |
 |---|-----------|-------|---------|------------|------|---------------|-------------------|
 
-The `Tools Involved` column lists the SCP tool names (snake_case, comma-separated) that the skill pertains to. This field enables rapid filtering when the agent needs to look up skills related to a specific tool during execution.
+The `Tools Involved` column lists the raw MCP tool names (snake_case, comma-separated) that the skill pertains to. Record the service in the skill when it affects invocation or file access. This field enables rapid filtering when the agent needs to look up skills related to a specific tool during execution.
 
 **Retrieval protocol:** During Phase 0 (pre-execution planning) of any task, the agent should check `skill-index.md` for auto-generated skills whose applicability conditions match the current task. If a matching auto-generated skill exists:
 - If confidence is MEDIUM or HIGH: load and use it alongside expert-curated skills, with a note in `run_log.md` that an auto-generated skill was applied.
@@ -442,11 +444,11 @@ In addition to the Phase 0 proactive retrieval described above, the agent MUST c
 
 **Reactive retrieval protocol:**
 
-**(a) On any SCP tool call that returns an error or unexpected output:** Before attempting recovery, search the `Tools Involved` column of `skill-index.md` for entries containing the failing tool's SCP name. If a matching entry exists with confidence ≥ LOW, load the skill and check whether its failure-recovery table covers the observed failure pattern. If it does, apply the documented recovery strategy. If it does not, proceed with agent-designed recovery and note that the auto-generated skill was consulted but did not cover this specific failure mode.
+**(a) On any MolClaw MCP tool call that returns an error or unexpected output:** Before attempting recovery, search the `Tools Involved` column of `skill-index.md` for entries containing the failing tool’s raw MCP name. If a matching entry exists with confidence ≥ LOW, load the skill and check whether its failure-recovery table covers the observed failure pattern. If it does, apply the documented recovery strategy. If it does not, proceed with agent-designed recovery and note that the auto-generated skill was consulted but did not cover this specific failure mode.
 
 **(b) On REINVENT4 producing zero valid molecules:** This is a high-frequency failure mode documented in MolClaw benchmarking. Before switching to alternative generation strategies, check for any auto-generated L1 skill whose `Tools Involved` includes `optimize_molecule_mol2mol` or related REINVENT tool names.
 
-**(c) On ProLIF or PLIP failing with valence, indexing, or parsing errors:** Use the deployed `interaction_visualizer` MCP tool as the primary alternative; the bundled local CLI remains available when MCP access is unavailable. It handles PDBQT/SDF/MOL2 input natively. Also check for auto-generated skills documenting additional workarounds or PDBQT-specific preprocessing steps.
+**(c) On a small-molecule ProLIF analysis failing with valence, indexing, or parsing errors:** For one static pose, use the Model tool `interaction_visualizer` in `ligand` mode or its bundled local CLI. For a pose batch or trajectory, use an appropriate batch or trajectory method and check for known input-format workarounds. With `prolif_docking`, PDBQT input requires `template_smiles`. Record any reduction in analysis scope.
 
 **(d) On any docking tool returning all-positive or all-identical scores:** Check for auto-generated skills documenting receptor preparation issues or docking box configuration patterns for specific protein families.
 
@@ -488,7 +490,7 @@ When an auto-generated skill is applied to a new task and requires adjustment �
 6. **Update `skill-index.md`** with the revision date and new confidence level.
 
 **Distinction between revision and new skill creation:**
-- If the core tool composition (the ordered sequence of SCP tools) remains the same → REVISE the existing skill.
+- If the core tool composition (the ordered sequence of MCP tools) remains the same → REVISE the existing skill.
 - If the core tool composition changes (tools added, removed, or reordered) → CREATE a new skill. The old skill remains in the index for reference, with a note: `Superseded by [new-skill-name]`.
 
 ---
@@ -499,7 +501,7 @@ The agent must maintain an honest, up-to-date understanding of the boundaries of
 
 ### 26.1 Capability Boundary Documentation
 
-The agent should maintain a mental model (and, when executing multi-task sessions, a written document) of its capability boundaries organized along three dimensions:
+The agent should maintain a mental model (and, when executing multi-task sessions, a written document) of its capability boundaries organized along four dimensions:
 
 **Dimension 1 — Tool-level boundaries.** For each tool in the ecosystem:
 - Known failure modes (from L1 skill documentation and from direct experience)
@@ -533,11 +535,11 @@ The agent should maintain a mental model (and, when executing multi-task session
 |-------------------|-----------------|-----------|------------------|-----------------|
 | Binding affinity ranking (same target) | Docking score (QuickVina) | Low | Coarse ranking of ≥10 molecules | Cannot predict absolute ΔG; fails for covalent binders |
 | Binding affinity ranking (refined) | EquiScore rescoring | Low–Medium | Re-ranking top docking hits | Requires docked poses as input |
-| Binding affinity prediction | Boltz-2 | Medium | Fast affinity estimate from sequence + SMILES | Performance on novel target families unknown |
+| Small-molecule binding affinity prediction | Boltz-2 | Medium | Affinity estimate from protein sequence + SMILES | A ligand above the documented 128-atom limit returns a capability error. Performance on novel target families is uncertain |
 | Binding free energy estimation | MM-PBSA (gmx_MMPBSA) | Medium | Relative comparison within same target | Requires ≥10 ns MD trajectory; entropy underestimated |
 | Binding free energy (high precision) | FEP | **NOT AVAILABLE** | — | Would require deployment of FEP software |
 | Interaction identification (batch/trajectory) | ProLIF, PLIP | Medium–High | Batch docking fingerprint comparison, MD trajectory interaction dynamics, protein-protein trajectory profiling | ProLIF fails on non-standard atom types; distance-based, not energy-based; requires SCP server |
-| Interaction identification + visualization (MCP, **primary**; local CLI also bundled) | interaction_visualizer | Medium–High | 9 interaction types with geometric criteria; Schrödinger-style 2D diagram; PyMOL 3D rendering; residue role annotation; decision JSON (top_residues, hot_partner_sites). **Default tool for all single-structure interaction analysis.** | Geometry-based, not energy-based; no MD trajectory support; no batch docking comparison; strength hints are qualitative, NOT quantitative energies; requires rdkit for 2D diagram, pymol for 3D |
+| Small-molecule interaction identification and visualization (single structure) | `interaction_visualizer` (Model; local CLI also bundled) | Medium–High | Geometric interaction categories, 2D ligand diagram, PyMOL views, residue annotations, and decision data | Designed for one static structure. Strength hints are qualitative. Optional images require RDKit or PyMOL |
 | Conformational sampling | OpenAWSEM, GoCa, OpenMM | Medium | Identify flexible regions, transient states | Sampling is incomplete; rare events may be missed |
 | Drug-likeness assessment | RDKit QED, Lipinski | High (deterministic) | Rule-based filtering | Rules are guidelines, not guarantees of drugability |
 | ADMET prediction | ADMET-AI | Low–Medium (statistical) | Early-stage triage of compound libraries | Probabilistic; confidence varies by endpoint |

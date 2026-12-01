@@ -61,14 +61,14 @@ Each round consists of four steps forming an **Evaluate → Diagnose → Design 
 ### Step 1: Baseline Assessment (Round 1) / Current State Assessment (Round 2+)
 
 **Scene A evaluation:**
-1. Call `dock_molecule` — record baseline docking score
+1. Call `dock_molecule` on DrugSDA-Tool with the PDBQT inputs and locked `center` and `size` arrays from Skill 2. Record `best_affinity` as the baseline docking score.
    - **Checkpoint A:** Score must be negative. If positive, execute progressive box enlargement using the workflow schedule (25→30→40→47.625 Å).
-   - **Download** docking pose file (PDBQT) via `download_file_from_server` → local save.
-2. Call `pred_binding_affinity_boltz2` — record binding probability and predicted affinity
-   - **Download** complex CIF file (`complex_cif_file` field) — Category A.
+   - **Download** docking pose file (PDBQT) from `output_file` using the DrugSDA-Tool route in `molclaw-file-transfer`.
+2. Call `pred_binding_affinity_boltz2` on DrugSDA-Model with `protein` (chain and sequence records) and ligand `smiles`. Record `affinity_probability_binary` and `affinity_pred_value`.
+   - **Download** `complex_cif_file` from DrugSDA-Model via `molclaw-file-transfer` (Category A).
 3. **Interaction analysis** — choose based on availability and needs:
-   - **Option A (MCP):** Convert Boltz-2 CIF to PDB, then call `analyze_protein_ligand_interactions` — map all interactions.
-   - **Option B (local, preferred when 2D diagram or partner_site CSV needed, or when MCP unavailable):** Run `molclaw-interaction-visualizer`:
+   - **Option A (MCP):** Upload the downloaded CIF to DrugSDA-Tool and use that path as `convert_complex_cif_to_pdb.cif_file_path`. Transfer the returned `output_file` back to DrugSDA-Model. Call `analyze_protein_ligand_interactions` with `complex_file` set to the Model-side PDB path and `ligand_identifier` set to the ligand residue name, or use `auto` for the largest non-protein HETATM group.
+   - **Option B (local, preferred when 2D diagram or partner_site CSV needed, or when MCP unavailable):** Convert the downloaded PDBQT to SDF with the pose-preserving method in Skill 8, then run `molclaw-interaction-visualizer`:
      ```bash
      python molclaw_interaction_visualizer.py \
          --receptor prepared.pdb --ligand docking_pose.sdf \
@@ -163,7 +163,7 @@ Based on Step 1's analysis, design 1–3 optimized molecules. This step leverage
 
 **When using REINVENT in iterative optimization:**
 - Set `smiles` = current round's seed molecule (see Seed Update Rule in Step 4)
-- Set `n` = 2× the required number (to account for filtering losses)
+- Set `n` = 2× the required number (to account for filtering losses) and verify the full candidate count against `save_smiles_file`
 - Apply the scaffold-constraint-aware prior selection table from L2-04
 - After generation, run the full Post-Generation Processing pipeline from L2-04 (validity → count gate → scaffold check → dedup → property filter)
 
@@ -185,7 +185,7 @@ Based on Step 1's analysis, design 1–3 optimized molecules. This step leverage
 
 ### Step 3: Validation and Filtering
 
-1. **SMILES validity:** Call `validate_smiles`. If invalid, analyze the error pattern, then return to Step 2 with a simpler modification. **Maximum 3 validity retries per round.** If all 3 fail, switch to REINVENT `mol2mol_sampling` with `high_similarity` prior as a fallback generator.
+1. **SMILES validity:** Call `validate_smiles`. If invalid, analyze the error pattern, then return to Step 2 with a simpler modification. **Maximum 3 validity retries per round.** If all 3 fail, switch to REINVENT `optimize_molecule_mol2mol` with `high_similarity` prior as a fallback generator.
 
 2. **Scaffold preservation check (if task requires it):** Verify that the core scaffold specified by the task is present in each candidate molecule. Remove molecules that broke the scaffold. If ALL candidates broke the scaffold, regenerate with more conservative parameters (higher `min_similarity`, `prior_type="scaffold"`). See L2-04 Post-Generation Processing step 3 for the detailed protocol.
 
@@ -374,7 +374,7 @@ The "Bottleneck" column records which target was prioritized in the NEXT round's
 
 | Failure | Likely cause | Recovery |
 |---------|-------------|----------|
-| LLM designs invalid SMILES 3 times in a row | Complex starting molecule; LLM struggles with SMILES syntax | Switch to REINVENT `mol2mol_sampling` with `high_similarity` prior |
+| LLM designs invalid SMILES 3 times in a row | Complex starting molecule; LLM struggles with SMILES syntax | Switch to REINVENT `optimize_molecule_mol2mol` with `high_similarity` prior |
 | Docking score improves but ADMET worsens | Optimization inadvertently introduced metabolic liability | Next round explicitly targets ADMET improvement while constraining docking score not to worsen |
 | No improvement after 3 rounds | Molecule may be near local optimum | Try a larger structural change (scaffold hop via Skill 4 Mode B with `scaffold_generic`); or declare Pareto frontier reached |
 | Interaction residue IDs don't match task description | Numbering scheme mismatch (wrong `--resid_offset` or unmapped ProLIF output) | Recompute offset via the `residue_mapper` MCP tool; re-run interaction-visualizer with correct `--resid_offset` (L3 Principle 17) |

@@ -33,7 +33,7 @@ No upstream skill dependency. This skill is itself the starting point for most w
 
 Protein input may arrive in six forms. Identify the form first, then follow the corresponding path.
 
-**PDB ID (e.g., "2L3R", "6LU7"):** Call `fetch_protein_structure_by_pdb`. This returns `prot_structure_path`; the file is normally `.pdb` and may be `.cif` when the automatic PDB-to-mmCIF fallback is used. The tool does not return `fasta_path`. Record resolution and method only when obtained from a separate authoritative source.
+**PDB ID (e.g., "1AKE"):** `fetch_protein_structure_by_pdb` returns the server-local `prot_structure_path`, normally `.pdb` and sometimes `.cif` after the automatic mmCIF fallback. Obtain `fasta_path` through separate sequence retrieval when required. Record resolution and method only when obtained from a separate authoritative source.
 
 **Gene name (e.g., "TP53", "EGFR"):** Call `fetch_protein_structure_by_gene`. If it fails, fall back to: (1) search UniProt for the ID, then try the UniProt path; (2) ask the user for a sequence and use ESMFold; (3) if neither works, report failure with the specific error.
 
@@ -49,7 +49,7 @@ Protein input may arrive in six forms. Identify the form first, then follow the 
 
 After acquiring the protein structure via any path above:
 
-1. **Download the structure file** from the MCP server to the local workspace using `download_file_from_server` → local decode and save.
+1. **Save a local copy of the structure file.** For a server artifact, use [File Transfer](../L1_tools/molclaw-file-transfer/SKILL.md) to download from the service that owns the returned path.
 2. **Verify download:** `ls -la <filename>` — file must exist with size > 0. A zero-byte file indicates download failure; retry.
 3. **Save with a step-numbered name while preserving the returned extension:** e.g., `step01_raw_protein.pdb`, `step01_raw_protein.cif`, or `step01_esmfold_prediction.pdb`.
 
@@ -76,13 +76,15 @@ This information does NOT replace computational analysis but informs downstream 
 
 Before any repair, run a health check to inform repair decisions.
 
-If retrieval returned `.cif`, keep the original mmCIF artifact and first call `fix_pdb` with explicit repair settings to produce a PDB for the `calc_pdb_*` tools, which parse PDB records. The managed `fix_pdb` implementation accepts mmCIF input.
+If retrieval returned `.cif`, keep the original mmCIF artifact. For the PDB-only quality checks, use `convert_complex_cif_to_pdb` with `cif_file_path` on DrugSDA-Tool and read the converted PDB path from `output_file`. Record that the metrics describe the converted copy.
 
-**Step 1 — Basic statistics.** Call `calc_pdb_basic_info`. Record: chain count (multi-chain?), heteroatom count (ligands/cofactors/waters?), residue count (compare to expected sequence length to estimate missing regions).
+Run the three quality checks on DrugSDA-Tool with a Tool-visible `pdb_file_path`. Use File Transfer for local inputs or paths owned by another service. Check the returned `status` and read the values from `metrics`.
 
-**Step 2 — Geometry.** Call `calc_pdb_structural_geometry`. Record: center of mass (reference for pocket detection), radius of gyration (protein size indicator).
+**Step 1 — Basic statistics.** Call `calc_pdb_basic_info`. Record the chain count, heterogen residue count (`het_residues`), and protein residue count (`protein_residues`). Compare the protein residue count to the expected sequence length to estimate missing regions.
 
-**Step 3 — Quality metrics.** Call `calc_pdb_quality_metrics`. Record: `avg_bfactor`. Interpretation depends on structure source:
+**Step 2 — Geometry.** Call `calc_pdb_structural_geometry`. Record the Cα `centroid` and `radius_of_gyration`.
+
+**Step 3 — Quality metrics.** Call `calc_pdb_quality_metrics` and record the average B-factor from `metrics`. For a converted structure, check that the values were preserved before interpreting them. If conversion changed or dropped them, record the original values from the source artifact or mark them unavailable. Interpretation depends on structure source:
 - Experimental structure: B-factor > 80 → poor resolution region
 - AlphaFold structure: B-factor column contains pLDDT; < 70 → low confidence overall
 - ESMFold structure: same as AlphaFold interpretation
@@ -144,7 +146,7 @@ Call `fix_pdb` with parameters chosen based on the downstream task:
 
 The repaired PDB is a Category A output — it is the foundation for ALL downstream workflows.
 
-1. Download the repaired PDB from the MCP server: `download_file_from_server` → local save as `step02_prepared_protein.pdb`.
+1. Download the repaired PDB using [File Transfer](../L1_tools/molclaw-file-transfer/SKILL.md) and save it locally as `step02_prepared_protein.pdb`.
 2. Verify: `ls -la step02_prepared_protein.pdb` — must have size > 0.
 3. **If the task extracted specific chains:** Also download the extracted chain PDB(s).
 
@@ -165,7 +167,7 @@ foldx_repaired_pdb = foldx_repair["output_dir"] + "/" + [
 ][0]
 ```
 
-Download the FoldX-repaired PDB via `download_file_from_server` — Category A output. This optimizes side-chain rotamers against FoldX's energy function. The `*_Repair.pdb` output is the ONLY acceptable input for subsequent FoldX modes.
+Download the FoldX-repaired PDB as a Category A output and verify the local file is non-empty. This optimizes side-chain rotamers against FoldX's energy function. The `*_Repair.pdb` output is the ONLY acceptable input for subsequent FoldX modes.
 
 **When to skip:** If the downstream workflow does NOT involve FoldX (e.g., only docking, MD simulation, or pocket detection), FoldX RepairPDB is not needed.
 

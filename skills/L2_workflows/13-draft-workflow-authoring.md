@@ -50,7 +50,7 @@ metadata:
 | L3 methodology (parent document) | `skills/L3_methodology/molclaw-drug-discovery-methodology.md` | Yes |
 | L3 Chapter 8 Supplement | `skills/L3_methodology/molclaw-drug-discovery-methodology-supplement-ch8.md` | Yes |
 | Concrete task description with specific deliverables | User input | Yes |
-| Full L1 skill registry (SKILL.md for every tool anticipated in the draft) | `skills/L1_tools/` on demand | Yes (on demand per Phase 2) |
+| Current L1 contracts and deployed MCP tool schemas | `skills/L1_tools/` and live tool lists for DrugSDA-Tool and DrugSDA-Model | Yes (on demand per Phase 2) |
 | Existing L2 workflow list (for novelty verification) | `ls skills/L2_workflows/` | Yes |
 | Auto-generated skill index (if exists) | `skills/auto-generated-skills/skill-index.md` | Optional |
 | Reference L2 workflow for paradigm skeleton | Selected in Phase 1 | Yes |
@@ -72,7 +72,7 @@ Scan every existing L2 workflow in `skills/L2_workflows/` and every auto-generat
 
 Re-run Principle 23.2 classification on the current task:
 
-- [ ] Every anticipated computational step maps to ≥ 1 available tool (verify via L1 folder scan).
+- [ ] Every anticipated computational step maps to ≥ 1 deployed tool (verify against the live tool list and consult its L1 documentation).
 - [ ] Data flow between steps is compatible (verify via Principle 23.1a produce→consume map).
 - [ ] At least one quantitative success criterion is defined or definable.
 - [ ] Expected computational time is within session budget.
@@ -167,17 +167,17 @@ Before filling in the skeleton, specify the data flow and verify that the tool c
 For each anticipated phase of the draft workflow, specify:
 
 - **Input data type(s)** — what the phase receives, tied to Principle 23.1a data type vocabulary
-- **Tool invocation(s)** — SCP tool name(s) (snake_case), with provisional parameters
+- **Tool invocation(s)** — exact tool name(s) exposed by the harness, owning service, and provisional arguments checked against the current schema
 - **Output data type(s)** — what the phase produces
 - **Downstream consumer phase** — which subsequent phase consumes this output
 
 Produce the following table:
 
-| Phase # | Input Data Type | Tool(s) Invoked | Parameters (provisional) | Output Data Type | Consumed by |
-|---------|----------------|-----------------|-------------------------|------------------|-------------|
-| 1 | [type] | [scp_tool_name] | [key=value, ...] | [type] | Phase 2 |
-| 2 | [type] | [scp_tool_name] | [...] | [type] | Phase 3 |
-| ... | ... | ... | ... | ... | ... |
+| Phase # | Input Data Type | Tool(s) Invoked | Owning Service | Arguments (provisional) | Output Data Type | Consumed by |
+|---------|----------------|-----------------|----------------|-------------------------|------------------|-------------|
+| 1 | [type] | [runtime_tool_name] | [service] | [key=value, ...] | [type] | Phase 2 |
+| 2 | [type] | [runtime_tool_name] | [service] | [...] | [type] | Phase 3 |
+| ... | ... | ... | ... | ... | ... | ... |
 
 ### 2.2 Path Closure Verification
 
@@ -186,6 +186,7 @@ Walk the table from Phase 1 input to the terminal deliverable:
 - [ ] Every phase's output data type is consumed by a downstream phase OR is the final deliverable.
 - [ ] No dangling outputs (produced but never consumed).
 - [ ] No unsatisfied inputs (consumed but never produced).
+- [ ] File paths are readable on the service that consumes them. Use [File Transfer](../L1_tools/molclaw-file-transfer/SKILL.md) when a handoff crosses services.
 
 If path closure fails → return to Phase 1 and revise the skeleton, OR insert a utility tool from L1 (format converters, residue mapper, chain extractor) to bridge the gap.
 
@@ -273,7 +274,7 @@ Copy the reference L2's phase structure (from Phase 1.3), then populate each pha
 **Objective:** [one-sentence objective]
 
 **Tool calls:**
-- `call_tool("[scp_tool_name]", arguments={[params from Phase 2.1]})`
+- [Exact tool name exposed by the harness, owning service, and named arguments from Phase 2.1]
 - Expected output: [description]
 - Output file: `step[NN]_[description].[ext]`
 
@@ -420,7 +421,7 @@ The draft workflow is now a complete, compliant document. Hand off to execution.
 Before invoking the first tool of the draft workflow, re-read the complete draft and confirm:
 - [ ] All phase objectives are clear and non-overlapping.
 - [ ] All CHECKPOINTs have concrete, testable conditions (not vague checks like "looks OK").
-- [ ] Failure recovery actions reference tools and parameters that actually exist.
+- [ ] Tool calls and failure recovery actions match the current names, arguments, and owning services.
 - [ ] The final deliverable is explicitly defined and traceable from Phase 1 input.
 
 ### 6.2 Execute the Draft Workflow
@@ -454,7 +455,7 @@ The agent MUST then execute the standard Phase 2.5 self-assessment (system promp
 | Failure | Likely Cause | Recovery |
 |---------|-------------|----------|
 | Novelty check reveals ≥ 70% match with existing L2 mid-authoring | Initial scan in Phase 0.1 was incomplete; expert workflow found after skeleton population | ABORT draft; use the matched L2 workflow; record in run_log that draft was aborted due to post-hoc novelty failure |
-| Path closure fails in Phase 2.2 (dangling produce→consume edge) | Missing utility tool in chain (format conversion, chain extraction, residue mapping) | Insert the relevant L1 utility (e.g., `molclaw-extract-chains`, `molclaw-file-transfer`, residue mapper) as a bridging phase; re-verify closure |
+| Path closure fails in Phase 2.2 (dangling produce→consume edge) | Missing utility tool in chain (format conversion, chain extraction, residue mapping) | Consult the relevant L1 utility documentation (e.g., [File Transfer](../L1_tools/molclaw-file-transfer/SKILL.md) for a cross-service handoff). Add a bridging phase using the exposed schema and re-verify closure. |
 | Tool chain length exceeds 25 | Over-ambitious single-workflow scope | Decompose into 2 sub-workflows, each authored independently via this protocol; the first sub-workflow's output becomes the second's input |
 | Parameter outside L1-documented range and L1 SKILL.md has no "may extend" note | Task requires behavior outside validated bounds | Re-classify task as Grade B with explicit `grade-b-gaps: ["param X outside documented range Y"]` declaration; OR revise draft to use an in-range value even if suboptimal; OR refuse authoring if the out-of-range is central to the task (then it is Grade C, not Grade B) |
 | Reference L2 skeleton doesn't fit observed trace structure | Paradigm misidentification in Phase 1.1 | Re-run Phase 1.1 with the actual anticipated trace; if mixed paradigm, pick the dominant paradigm per Phase 1.2; if truly novel paradigm (not A/B/C), record as methodological observation and proceed with closest-fit skeleton, flagging the mismatch in YAML `paradigm: "[closest-fit + novel-element: description]"` |

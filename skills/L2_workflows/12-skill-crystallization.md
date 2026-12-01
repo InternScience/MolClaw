@@ -145,14 +145,14 @@ Extract the raw material for crystallization from the execution log.
 
 ### 1.1 Tool Call Sequence Extraction
 
-From `run_log.md`, extract a complete, ordered list of all SCP tool calls made during the primary task:
+From `run_log.md`, extract a complete, ordered list of MolClaw MCP calls made during the primary task. Keep the actual call name, arguments, and receipt in this trace. If a generated skill uses an updated contract, validate it separately against the current L1 skill and runtime tool list.
 
 ```
 ## Tool Call Sequence
-| # | SCP Tool Name | Key Parameters | Return Status | Output Files | Phase |
-|---|--------------|----------------|---------------|-------------|-------|
-| 1 | [tool_name] | [param1=val1, ...] | [success/fail] | [file list] | [NOVEL/STD] |
-| 2 | ... | ... | ... | ... | ... |
+| # | Logged Tool Name | Owning Service | Key Arguments | Return Status / Receipt | Output Files | Phase |
+|---|------------------|----------------|---------------|-------------------------|--------------|-------|
+| 1 | [tool_name] | [service] | [param1=val1, ...] | [status and receipt reference] | [file list] | [NOVEL/STD] |
+| 2 | ... | ... | ... | ... | ... | ... |
 ```
 
 **COUNT GATE:** Verify the number of tool calls in this table matches the actual number in the execution log. Do not reconstruct from memory.
@@ -404,8 +404,8 @@ Before finalizing the generated skill, perform a series of validation checks.
 
 - [ ] YAML header parses without errors (all required fields present)
 - [ ] Document follows the correct template for its target level
-- [ ] All SCP tool names used in the document are valid (snake_case, exist in the tool registry)
-- [ ] No skill names (kebab-case) appear in tool invocation contexts
+- [ ] Each documented invocation uses the exact name and argument schema exposed by the current harness. Standalone SDK examples use the raw tool name on its owning service.
+- [ ] L1 skill names appear as documentation references, with the MCP tool name in the invocation.
 - [ ] All placeholders have documented defaults and valid ranges
 - [ ] No task-specific values remain in the generalized sections
 
@@ -466,7 +466,7 @@ Append an entry to `[skill_package_root]/auto-generated-skills/skill-index.md`:
 | [next #] | [skill-name] | [L1/L2] | [T1/T2/T3/T4/T5] | LOW | [date] | [comma-separated SCP tool names] | [source task summary] |
 ```
 
-The `Tools Involved` column must list all SCP tool names (snake_case) that the skill pertains to, enabling rapid grep-based filtering during failure-triggered retrieval (L3 Principle 25.6a).
+The `Tools Involved` column must list the raw MCP tool names used by the generated skill (snake_case), enabling rapid grep-based filtering during failure-triggered retrieval (L3 Principle 25.6a).
 
 ### 5.3 Primary Task Report Annotation
 
@@ -499,7 +499,7 @@ Add the following to the primary task's `result.md`:
 |---------|-------------|----------|
 | Trigger re-evaluation invalidates the trigger | The novel pattern was a minor variant of existing skill | Abort gracefully; record in log. No skill generated. |
 | Abstraction produces non-executable template | Over-abstraction removed essential task-specific constraints | Re-examine invariant/variable classification; restore incorrectly abstracted constants |
-| Tool name validation fails | Skill document uses a deprecated or misspelled tool name | Enumerate current tools via SCP server; correct the name |
+| Tool contract validation fails | Skill document uses a retired name, outdated schema, or wrong service | Check the current L1 contract and the owning service’s live schema. Verify argument and output semantics before updating the generated skill. Retain the original execution trace. |
 | Data flow validation fails | Phase dependency is circular or disconnected | Re-order phases; add missing intermediate steps |
 | Generated document is excessively long (> 500 lines) | Insufficient abstraction; too much trace detail retained | Decompose into multiple skills (one L2 workflow referencing new L1 skills) |
 | Context window insufficient for full crystallization | Primary task consumed most of available context after a complex E2E execution | Execute **simplified crystallization**: save only YAML header (with all metadata fields), applicability conditions, core tool sequence list (ordered SCP tool names with key parameters), and failure-recovery entries. Skip full phase-by-phase protocol and detailed decision logic. Mark confidence as `UNTESTED`. Record in run_log: "Simplified crystallization due to context constraints — full elaboration deferred." The simplified output can be expanded in a future session when loaded as the primary task. |

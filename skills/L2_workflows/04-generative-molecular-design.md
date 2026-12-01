@@ -85,7 +85,7 @@ Default when user has no preference: `similarity` with `min_similarity=0.6`.
 
 ### Mode D: Linker Length Guide
 
-| Application | Recommended `min_atoms`–`max_atoms` | Rationale |
+| Application | Recommended `min_linker_atoms`–`max_linker_atoms` | Rationale |
 |------------|-------------------------------------|-----------| 
 | Fragment merging | 1–5 | Short direct connection |
 | Bivalent ligand | 3–8 | Moderate flexibility |
@@ -95,6 +95,8 @@ Default when user has no preference: `similarity` with `min_similarity=0.6`.
 ### Parameter Configuration
 
 **Generation count `n`:** Set to 1.5–2× the target number of valid molecules (REINVENT's output includes some invalid/duplicate SMILES). Exploration: 30–50; library building: 100–200; large-scale: 500+.
+
+**Small-molecule MCP calls:** Use DrugSDA-Tool. For Mode A pass `n`. For Modes B and F pass `smiles` and `n`. For Mode C pass `scaffold` or `scaffold_name` according to the selected tool, plus `n`. For Mode D pass `warheads` or `warhead_pair_name` according to the selected tool, plus `n`.
 
 **`filter_preset`:** `none` (no filter), `minimal` (remove chemically unreasonable), `default` (standard chemical filters), `strict` (stringent), `druglike` (de novo only).
 
@@ -106,13 +108,14 @@ Regardless of mode, all generated molecules pass through this pipeline:
 
 2. **⚠ COUNT GATE — Verify Actual Generation Count (L3 Principle 11 — CRITICAL):**
 
-   This is where data fabrication most commonly occurs. After generation, IMMEDIATELY open the output file and programmatically count the entries:
+   This is where data fabrication most commonly occurs. After generation, IMMEDIATELY open the output file and programmatically count the entries. For small-molecule tools, count the rows in the full CSV from `save_smiles_file`, excluding the header:
 
    ```python
-   # For JSON output:
-   import json
-   data = json.load(open("round01_generated_mols_raw.json"))
-   actual_count = len(data)
+   # For the downloaded small-molecule generation CSV:
+   import csv
+
+   with open("round01_generated_mols_raw.csv", newline="") as f:
+       actual_count = sum(1 for row in csv.DictReader(f))
    
    # For SMI output:
    with open("round01_generated_mols.smi") as f:
@@ -126,8 +129,8 @@ Regardless of mode, all generated molecules pass through this pipeline:
    ```
    Generation output verification:
    - Requested: n = 50 molecules
-   - Output file: round01_generated_mols_raw.json
-   - Verification command: python3 -c "import json; print(len(json.load(open('round01_generated_mols_raw.json'))))"
+   - Output file: round01_generated_mols_raw.csv
+   - Verification command: python3 -c "import csv; print(sum(1 for row in csv.DictReader(open('round01_generated_mols_raw.csv', newline=''))))"
    - Actual count: 37 molecules
    - Valid after validate_smiles: 33 molecules
    - Discrepancy: Requested 50, got 37 raw (74%), 33 valid (66%)
@@ -153,12 +156,12 @@ Regardless of mode, all generated molecules pass through this pipeline:
 
    **If too many molecules break the scaffold:** Switch generation strategy:
    - From `prior_type="similarity"` → try `"scaffold_generic"` or `"scaffold"` (stronger preservation)
-   - From `mol2mol` → try `rgroup_sampling` if a scaffold SMILES with R-group markers can be constructed
+   - From `optimize_molecule_mol2mol` → try `generate_rgroup_by_scaffold` if a scaffold SMILES with R-group markers can be constructed
    - Increase `min_similarity` to 0.7+ (more conservative generation)
 
    **⚠ COUNT GATE after scaffold check:** Count molecules passing both validity AND scaffold checks.
 
-4. **Deduplicate:** String-level dedup. For strict dedup, compare canonical SMILES via `calc_molecule_descriptors` (group="basic").
+4. **Deduplicate:** String-level dedup. For strict dedup, canonicalize SMILES with RDKit and compare the canonical strings.
 
    **⚠ COUNT GATE after dedup:** Count unique molecules. Record: "Before dedup: 33 → After dedup: 28 unique molecules."
 
@@ -170,13 +173,13 @@ Regardless of mode, all generated molecules pass through this pipeline:
 
    **⚠ COUNT GATE after filtering:** Record count that passed Skill 3 filters (from Skill 3's verified output).
 
-5. **Diversity check:** Compute pairwise similarity for a random sample (10–20 molecules) using `calc_morgan_similarity`. If median Tanimoto > 0.85, diversity is too low — adjust parameters (lower `min_similarity`, switch `prior_type`, increase temperature) and regenerate.
+5. **Diversity check:** Compute pairwise similarity for a random sample (10–20 molecules) using `calc_morgan_similarity`. If median Tanimoto > 0.85, diversity is too low — adjust parameters (lower `min_similarity` or switch `prior_type` when using `optimize_molecule_mol2mol`) and regenerate.
 
 6. **Relationship to starting molecule (Mode B/C):** Compute similarity of each generated molecule to the starting molecule. Group into: high similarity (>0.7), moderate (0.4–0.7), low (<0.4).
 
 ### Post-Generation File Download (L3 Principle 14)
 
-Download ALL generated molecule files (raw JSON/SMI, filtered CSV/SMI) to the local workspace. These are Category A files — essential for user verification and downstream processing.
+For small-molecule generation, use `n_generated` and the full CSV at `save_smiles_file` for the count gate. `output_smiles_list` can be capped by `max_results` (default 200). Set `max_results=0` when the response itself must contain all candidates. Download the full CSV from DrugSDA-Tool and save locally generated JSON/SMI or filtered CSV/SMI in the workspace. These are Category A files — essential for user verification and downstream processing.
 
 If any generation step produces SDF files (3D structures), download those as well.
 

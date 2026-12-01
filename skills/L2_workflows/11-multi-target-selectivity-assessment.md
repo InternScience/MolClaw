@@ -83,13 +83,13 @@ If homologous targets map to different UniProt IDs (e.g., CDK2 = P24941, CDK4 = 
 
 ### Step 2: Independent Pocket Detection Per Target
 
-For each target, run both `detect_pockets_fpocket` and `pred_pocket_prank` (L3 Principle 3).
+For each target, run `detect_pockets_fpocket(pdb_file=...)` on DrugSDA-Tool and `pred_pocket_prank(pdb_file_path=...)` on DrugSDA-Model (L3 Principle 3). Use service-local copies of the same prepared PDB via `molclaw-file-transfer`.
 
-Verify that pocket residues in each target map to the same alignment positions.
+Verify that pocket residues in each target map to the same alignment positions. Use fpocket’s returned `residues` or identify the receptor residues around the P2Rank center from the prepared structure.
 
 ### Step 3: Cross-Docking
 
-Dock ALL candidate molecules against ALL target pockets using QuickVina.
+Dock all candidate molecules against all target pockets with `dock_molecule` on DrugSDA-Tool. Prepare each receptor and ligand PDBQT via Skill 2. Pass `receptor_file`, `ligand_file`, target-specific `center`, shared `size`, and `engine="qvina2.1"`.
 
 **Docking parameter consistency (L3 Principle 18):**
 - Use **identical parameters** across all targets: same box size (≥ 25 Å per dimension), same exhaustiveness.
@@ -104,7 +104,8 @@ for target in targets:
     for molecule in molecules:
         # Download pose PDBQT
         local_path = f"step{N}_{molecule_id}_{target_name}_pose.pdbqt"
-        # ... download_file_from_server → local save → verify size > 0
+        # Download each successful dock_molecule.output_file via the
+        # DrugSDA-Tool route in molclaw-file-transfer and verify size > 0.
 ```
 
 **⚠ COUNT GATE (L3 Principle 11):** After cross-docking, verify the complete docking matrix:
@@ -126,11 +127,11 @@ Cross-docking verification:
 
 ### Step 4: Multi-Method Selectivity Scoring
 
-**EquiScore cross-validation:** Run EquiScore on ALL (molecule × target) combinations. Compare Vina-based and EquiScore-based selectivity rankings.
+**EquiScore cross-validation:** Run Skill 8 Module 1 on all molecule × target combinations using per-target docking SDFs on DrugSDA-Model. Compare Vina-based and EquiScore-based selectivity rankings.
 
-**Boltz-2 binding probability (optional):** Predict binding probability for each pair.
+**Boltz-2 binding probability (optional):** Call `pred_binding_affinity_boltz2` on DrugSDA-Model for each pair with `protein` (chain and sequence records) and the ligand `smiles`. Use `affinity_probability_binary` for the binding probability.
 
-**Download structure files from Boltz-2/EquiScore** (L3 Principle 14).
+**Download structure files from Boltz-2/EquiScore** (L3 Principle 14). Fetch `complex_cif_file` and per-pose SDFs from `single_sdf_dir` using the Model route in `molclaw-file-transfer`.
 
 ### Step 5: Interaction Fingerprint Differential Analysis
 
@@ -180,7 +181,7 @@ Download ALL interaction-visualizer output images for ALL targets:
 - `diagram2d_*.png` — per-target 2D diagrams for side-by-side comparison
 - `residue_bar_*.png`, `pymol_*_{front,side,top}.png`
 
-**Optional supplement:** For batch fingerprint comparison across many candidates × targets simultaneously, also run `prolif_docking` and download ProLIF heatmaps.
+**Optional supplement:** For batch fingerprint comparison across many candidates × targets simultaneously, run `prolif_docking` per target using Skill 8 Module 2B and collect the fingerprint CSVs and any heatmaps generated from them.
 
 **Analysis checklist:**
 - **Target-specific interactions:** Present in desired target, ABSENT in off-targets → selectivity basis
