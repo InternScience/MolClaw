@@ -1,6 +1,6 @@
 ---
 name: molclaw-linker-sampling
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__generate_linker_by_warhead_pair_name`, `mcp__molclaw-scp__generate_linker_by_warheads`. Generate new molecules sampling from the input two warhead fragments."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__generate_linker_by_warhead_pair_name`, `mcp__molclaw__generate_linker_by_warheads`. Generate new molecules sampling from the input two warhead fragments."
 license: MIT license
 metadata:
     skill-author: PJLab

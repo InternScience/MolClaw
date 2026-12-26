@@ -1,6 +1,6 @@
 ---
 name: molclaw-prolif-tool
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__prolif_docking`, `mcp__molclaw-model__prolif_md`, `mcp__molclaw-model__prolif_pdb`, `mcp__molclaw-model__prolif_protein_protein`. Unified ProLIF analysis skill covering MD trajectories, docking poses, single complex structures, and protein-protein interfaces."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__prolif_docking`, `mcp__molclaw__prolif_md`, `mcp__molclaw__prolif_pdb`, `mcp__molclaw__prolif_protein_protein`. Unified ProLIF analysis skill covering MD trajectories, docking poses, single complex structures, and protein-protein interfaces."
 license: MIT license
 metadata:
     skill-author: PJLab

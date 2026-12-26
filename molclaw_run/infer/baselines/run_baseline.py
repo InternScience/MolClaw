@@ -25,10 +25,10 @@ for _d in (_pkg_root, _work_space):
         sys.path.insert(0, _d)
 
 from openai import OpenAI
-from MolClaw.molclaw_run.data_loader.bench_loaders import get_loader, collect_result_text
-from MolClaw.molclaw_run.templates.template import ANSWER_OUTPUT_HINT, SYSTEM_PROMPT_MINIMAL
-from MolClaw.utils.fix_seed import set_global_seed
-from MolClaw.utils.llm_endpoint import resolve_openai_client_kwargs, apply_openai_env
+from molclaw_run.data_loader.bench_loaders import get_loader, collect_result_text
+from molclaw_run.templates.template import ANSWER_OUTPUT_HINT, SYSTEM_PROMPT_MINIMAL
+from utils.fix_seed import set_global_seed
+from utils.llm_endpoint import resolve_openai_client_kwargs, apply_openai_env
 
 
 def _resp_to_text(resp) -> str:

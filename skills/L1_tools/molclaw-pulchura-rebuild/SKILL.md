@@ -1,6 +1,6 @@
 ---
 name: molclaw-pulchura-rebuild
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__pulchura_rebuild`. Rebuilds incomplete protein PDB structures with PULCHRA for downstream docking and simulation preparation."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__pulchura_rebuild_full / mcp__molclaw__pulchura_rebuild_backbone / mcp__molclaw__pulchura_rebuild_sidechain / mcp__molclaw__pulchura_rebuild_hydrogen_full`, `mcp__molclaw__pulchura_rebuild_full / mcp__molclaw__pulchura_rebuild_backbone / mcp__molclaw__pulchura_rebuild_sidechain / mcp__molclaw__pulchura_rebuild_hydrogen_backbone`, `mcp__molclaw__pulchura_rebuild_full / mcp__molclaw__pulchura_rebuild_backbone / mcp__molclaw__pulchura_rebuild_sidechain / mcp__molclaw__pulchura_rebuild_hydrogen_sidechain`, `mcp__molclaw__pulchura_rebuild_full / mcp__molclaw__pulchura_rebuild_backbone / mcp__molclaw__pulchura_rebuild_sidechain / mcp__molclaw__pulchura_rebuild_hydrogen_hydrogen`. Rebuilds incomplete protein PDB structures with PULCHRA for downstream docking and simulation preparation."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -15,7 +15,9 @@ Use the tool name and arguments listed by your MCP client. Python examples use r
 ## Usage
 
 ### 1. Protein PDB Rebuild with PULCHRA
-**Tool** `pulchura_rebuild`
+**Tools** `pulchura_rebuild_full`, `pulchura_rebuild_backbone`, `pulchura_rebuild_sidechain`, `pulchura_rebuild_hydrogen`
+
+> Note: Call the specific tool name directly; the legacy dispatch parameter (`mode`) is encoded in the tool name and must NOT be passed as an argument.
 
 ```text
 Rebuilds incomplete protein PDB structures with PULCHRA for structure preparation workflows.
@@ -38,10 +40,9 @@ Return:
 
 ```python
 response = await client.session.call_tool(
-    "pulchura_rebuild",
+    "pulchura_rebuild_full",
     arguments={
         "input_pdbs": "/path/to/input.pdb",
-        "mode": "full",
         "optimize_hbond": False,
         "detect_cis_pro": False,
         "verbose": False,

@@ -1,6 +1,6 @@
 ---
 name: molclaw-protein-metrics
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__calc_pdb_basic_info`, `mcp__molclaw-scp__calc_pdb_composition_info`, `mcp__molclaw-scp__calc_pdb_quality_metrics`, `mcp__molclaw-scp__calc_pdb_structural_geometry`, `mcp__molclaw-scp__calc_protein_sequence_properties`. Compute sequence properties and basic, geometry, quality, and composition metrics from protein sequences or PDB files."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__calc_pdb_basic_info`, `mcp__molclaw__calc_pdb_composition_info`, `mcp__molclaw__calc_pdb_quality_metrics`, `mcp__molclaw__calc_pdb_structural_geometry`, `mcp__molclaw__calc_protein_sequence_properties`. Compute sequence properties and basic, geometry, quality, and composition metrics from protein sequences or PDB files."
 license: MIT license
 metadata:
     skill-author: PJLab

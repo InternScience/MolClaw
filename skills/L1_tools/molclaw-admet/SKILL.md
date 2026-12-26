@@ -1,6 +1,6 @@
 ---
 name: molclaw-admet
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__predict_admet`. Predict the ADMET (absorption, distribution, metabolism, excretion, and toxicity) properties of the input molecules."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__predict_admet`. Predict the ADMET (absorption, distribution, metabolism, excretion, and toxicity) properties of the input molecules."
 license: MIT license
 metadata:
     skill-author: PJLab

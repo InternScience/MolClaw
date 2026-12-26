@@ -38,9 +38,9 @@ metadata:
 ## Scene Classification
 
 
-**Scene B: Known peptide optimization.** Core tools: `proteinmpnn_tool` + `generate_peptide_by_peptide`.
+**Scene B: Known peptide optimization.** Core tools: `proteinmpnn_design_sequence` / `proteinmpnn_score_sequence` + `generate_peptide_by_peptide`.
 
-**Scene C: Protein binder design (> 50 residues).** Core tools: Chroma (`chroma_monomer` / `chroma_complex` / `chroma_symmetry`) → `proteinmpnn_tool`. See L1 skill `molclaw-chroma-toolkit` for which Chroma tool to use.
+**Scene C: Protein binder design (> 50 residues).** Core tools: Chroma (`chroma_monomer` / `chroma_complex` / `chroma_symmetry`) → `proteinmpnn_design_sequence` / `proteinmpnn_score_sequence`. See L1 skill `molclaw-chroma-toolkit` for which Chroma tool to use.
 
 ## Residue Numbering Pre-Check (L3 Principle 17 — Execute Before Any Design)
 
@@ -54,7 +54,7 @@ Call the appropriate Chroma tool (`chroma_complex` for binder design with target
 **Post-generation download (L3 Principle 14):** Download ALL generated scaffold PDB files.
 
 ### Step C2: Design Sequence with ProteinMPNN
-For each scaffold, call `proteinmpnn_tool`:
+For each scaffold, call `proteinmpnn_design_sequence` / `proteinmpnn_score_sequence`:
 - `chains_to_design`: binder chain only (fix target chain)
 - `model_name`: "v_48_020"
 - `use_soluble`: True
@@ -68,7 +68,7 @@ For each scaffold, call `proteinmpnn_tool`:
 ### Validation Layer 1: Chai-1 Independent Structure Prediction (L3 Principle 9)
 
 
-Call `chai1_predict` with `mode="sequence"`, providing both target and designed sequences:
+Call `chai1_predict_sequence`, providing both target and designed sequences:
 ```
 seq="TARGET_SEQUENCE,DESIGNED_SEQUENCE"
 name="Target,Binder"
@@ -135,8 +135,7 @@ For quantitative energy assessment of the designed peptide–target interface:
 2. Run FoldX AnalyseComplex:
 
 ```python
-response = await client.session.call_tool("foldx_tool", arguments={
-    "mode": "analysecomplex",
+response = await client.session.call_tool("foldx_analyse_complex", arguments={
     "pdb_path": foldx_repaired_chai1_complex,
     "chains": "A,B"   # target_chain, peptide_chain — check actual IDs
 })
@@ -173,7 +172,7 @@ Label these as "qualitative assessment based on sequence features (agent analysi
 
 **Round 2 (Focused optimization):** For best Round 1 candidate(s):
 - ProteinMPNN sequence optimization: fix key interface residues (identified by interaction-visualizer in Round 1, from `top_residues` in summary JSON)
-- **Alternative: FoldX PSSM for energy-guided affinity maturation.** Run `foldx_tool mode=pssm` on the Chai-1 predicted complex with `positions` set to peptide interface residues and `chains` set to the target/peptide chain partition. The PSSM matrix directly shows which amino acid substitution at each interface position gives the most favorable ΔΔG_interaction. Combine top substitutions and re-validate with Chai-1.
+- **Alternative: FoldX PSSM for energy-guided affinity maturation.** Run `foldx_pssm` on the Chai-1 predicted complex with `positions` set to peptide interface residues and `chains` set to the target/peptide chain partition. The PSSM matrix directly shows which amino acid substitution at each interface position gives the most favorable ΔΔG_interaction. Combine top substitutions and re-validate with Chai-1.
 - Try `cyclic=True` if Round 1 used linear
 - **⚠ Verify design count. Download structures.**
 

@@ -50,11 +50,11 @@ metadata:
 
 **BioEmu:** Call `run_bioemu` with the existing `sequence` and `num_samples` (20–50 for exploration, 100+ for statistical analysis). Set `export_pdbs=True` for individual structure files.
 
-**GoCa:** Call `goca_pipeline` with `protein_pdb` and `full_md=True` for production sampling. Set `md_time` in ps (default 12000). The default `temperature=45.0` is a GoCa reduced temperature. Read trajectory and structure paths from `key_files` relative to `output_dir`.
+**GoCa:** Call `goca_full_md` with `protein_pdb` for production sampling. Set `md_time` in ps (default 12000). The default `temperature=45.0` is a GoCa reduced temperature. Read trajectory and structure paths from `key_files` relative to `output_dir`.
 
-**OpenAWSEM:** Call `openawsem_sim` with the existing `pdb` and `steps` (10000–100000). When using `mode="nvt"`, set `temperature` in K (default 300). Use `openawsem_traj_extract` with `sim_dir` set to the returned `simulation_dir` to extract frame PDBs.
+**OpenAWSEM:** Call `openawsem_sim_annealing` or `openawsem_sim_nvt` with the existing `pdb` and `steps` (10000–100000). When using `openawsem_sim_nvt`, set `temperature` in K (default 300). Use `openawsem_traj_extract` with `sim_dir` set to the returned `simulation_dir` to extract frame PDBs.
 
-**OpenMM:** Call `protein_openmm_md` with `protein_pdb`, `full_md=True`, `force_field="amber14"` and `md_time` in ps (5000–20000 for pocket analysis, 50000–100000 for thorough sampling). Use `solvent_type="explicit"` with `water_model="tip3p"`, or select `solvent_type="implicit"`. Read `trajectory_path` and `generated_files`, and use `openmm_extract_frames` with the returned `work_dir` for individual frame PDBs.
+**OpenMM:** Call `protein_openmm_md_run` with `protein_pdb`, `force_field="amber14"` and `md_time` in ps (5000–20000 for pocket analysis, 50000–100000 for thorough sampling). Use `solvent_type="explicit"` with `water_model="tip3p"`, or select `solvent_type="implicit"`. Read `trajectory_path` and `generated_files`, and use `openmm_extract_frames` with the returned `work_dir` for individual frame PDBs.
 
 ## Core Workflow
 

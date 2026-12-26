@@ -1,6 +1,6 @@
 ---
 name: molclaw-extract-chains
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__list_pdb_chains`, `mcp__molclaw-scp__extract_pdb_chains`. Extract protein sequence of each chain from the protein structure file (pdb format)."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__list_pdb_chains`, `mcp__molclaw__extract_pdb_chains`. Extract protein sequence of each chain from the protein structure file (pdb format)."
 license: MIT license
 metadata:
     skill-author: PJLab

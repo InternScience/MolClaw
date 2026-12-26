@@ -1,6 +1,6 @@
 ---
 name: molclaw-smiles-valid-check
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__validate_smiles`. Check if the input molecule SMILES string is valid."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__validate_smiles`. Check if the input molecule SMILES string is valid."
 license: MIT license
 metadata:
     skill-author: PJLab

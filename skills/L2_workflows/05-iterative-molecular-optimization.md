@@ -61,9 +61,9 @@ Each round consists of four steps forming an **Evaluate → Diagnose → Design 
 ### Step 1: Baseline Assessment (Round 1) / Current State Assessment (Round 2+)
 
 **Scene A evaluation:**
-1. Call `dock_molecule` on DrugSDA-Tool with the PDBQT inputs and locked `center` and `size` arrays from Skill 2. Record `best_affinity` as the baseline docking score.
+1. Follow `molclaw-quickvina-docking` with the locked pocket from Skill 2: prefer GPU `molecule_docking_quickvina_fullprocess` on DrugSDA-Model and record `docking_affinity_value`; if it is unavailable or fails, use CPU `dock_molecule_qvina2` / `dock_molecule_vina` / `dock_molecule_qvina_w` on DrugSDA-Tool with PDBQT inputs and record `best_affinity`. Normalize the result and retain the route label.
    - **Checkpoint A:** Score must be negative. If positive, execute progressive box enlargement using the workflow schedule (25→30→40→47.625 Å).
-   - **Download** docking pose file (PDBQT) from `output_file` using the DrugSDA-Tool route in `molclaw-file-transfer`.
+   - **Download** the docking pose from its producing service: GPU `docking_file` via DrugSDA-Model or CPU `output_file` via DrugSDA-Tool.
 2. Call `pred_binding_affinity_boltz2` on DrugSDA-Model with `protein` (chain and sequence records) and ligand `smiles`. Record `affinity_probability_binary` and `affinity_pred_value`.
    - **Download** `complex_cif_file` from DrugSDA-Model via `molclaw-file-transfer` (Category A).
 3. **Interaction analysis** — choose based on availability and needs:
@@ -101,7 +101,7 @@ Before interpreting interaction results, check whether the analysis structure's 
 2. Focus on the user-specified target properties
 3. Identify which molecular features (functional groups, ring systems) are likely responsible for the problematic property values
 
-**Scene B generation strategy — mol2mol sampling + filtering:** When the optimization targets can be expressed as property ranges, use `optimize_molecule_mol2mol` with appropriate `prior_type` and `min_similarity` to generate structurally similar candidates, then filter using `calc_molecule_descriptors` (group="drug_chemistry") and `predict_admet` to select molecules meeting the target property ranges. LLM-guided design should be used as a supplement for modifications that require chemical reasoning beyond what sampling captures (e.g., bioisosteric replacements, metabolic soft-spot removal). See L1 skill `molclaw-mol2mol-sampling` for prior type selection guide.
+**Scene B generation strategy — mol2mol sampling + filtering:** When the optimization targets can be expressed as property ranges, use `optimize_molecule_mol2mol` with appropriate `prior_type` and `min_similarity` to generate structurally similar candidates, then filter using `calc_mol_drug_chemistry_descriptors` and `predict_admet` to select molecules meeting the target property ranges. LLM-guided design should be used as a supplement for modifications that require chemical reasoning beyond what sampling captures (e.g., bioisosteric replacements, metabolic soft-spot removal). See L1 skill `molclaw-mol2mol-sampling` for prior type selection guide.
 
 **Computation-first rule for Scene B:** Property analysis must cite specific tool-computed values, not general LLM knowledge about drug chemistry. CORRECT: "ADMET-AI predicts CYP3A4 inhibition probability = 0.72; the methoxyethoxy group is a known O-demethylation substrate (agent analysis based on structural inspection of the tool output)." WRONG: "CYP3A4 inhibition is likely due to the methoxyethoxy group" (without first confirming the CYP3A4 probability from the tool).
 
@@ -158,7 +158,7 @@ Based on Step 1's analysis, design 1–3 optimized molecules. This step leverage
 | "Design 1–2 optimized molecules" | LLM design as primary; REINVENT as fallback for invalid SMILES |
 | "Retain core scaffold + generate variants" | REINVENT with `prior_type="scaffold_generic"`, followed by scaffold verification (see L2-04 Post-Generation step 3) |
 | "Only modify R-groups" | REINVENT R-group sampling (`generate_rgroup_by_scaffold`) |
-| "Improve QED / LogP / solubility / ADMET" (explicit property targets) | REINVENT `optimize_molecule_mol2mol` with property-aware filtering — generate candidates with appropriate prior_type, then filter using `calc_molecule_descriptors` (group="drug_chemistry") and `predict_admet` to select molecules meeting target ranges; use LLM design for fine-tuning |
+| "Improve QED / LogP / solubility / ADMET" (explicit property targets) | REINVENT `optimize_molecule_mol2mol` with property-aware filtering — generate candidates with appropriate prior_type, then filter using `calc_mol_drug_chemistry_descriptors` and `predict_admet` to select molecules meeting target ranges; use LLM design for fine-tuning |
 | Multiple seeds from previous round (e.g., Top 5) | Call `optimize_molecule_mol2mol` sequentially for each seed molecule |
 
 **When using REINVENT in iterative optimization:**
@@ -189,7 +189,7 @@ Based on Step 1's analysis, design 1–3 optimized molecules. This step leverage
 
 2. **Scaffold preservation check (if task requires it):** Verify that the core scaffold specified by the task is present in each candidate molecule. Remove molecules that broke the scaffold. If ALL candidates broke the scaffold, regenerate with more conservative parameters (higher `min_similarity`, `prior_type="scaffold"`). See L2-04 Post-Generation Processing step 3 for the detailed protocol.
 
-3. **Drug-likeness check:** Call `calc_molecule_descriptors` (group="drug_chemistry"). Accept Lipinski violations ≤ 1 (unless the starting molecule itself violates Lipinski, in which case preserve or improve).
+3. **Drug-likeness check:** Call `calc_mol_drug_chemistry_descriptors`. Accept Lipinski violations ≤ 1 (unless the starting molecule itself violates Lipinski, in which case preserve or improve).
 
 4. **Similarity check:** Call `calc_morgan_similarity` against the starting molecule. Acceptable range: 0.4–0.95. Below 0.4 = too different to attribute improvement; above 0.95 = trivially similar.
 

@@ -89,7 +89,7 @@ Verify that pocket residues in each target map to the same alignment positions. 
 
 ### Step 3: Cross-Docking
 
-Dock all candidate molecules against all target pockets with `dock_molecule` on DrugSDA-Tool. Prepare each receptor and ligand PDBQT via Skill 2. Pass `receptor_file`, `ligand_file`, target-specific `center`, shared `size`, and `engine="qvina2.1"`.
+Dock all candidate molecules against all target pockets through `molclaw-quickvina-docking`. Prefer GPU `molecule_docking_quickvina_fullprocess` on DrugSDA-Model using each Model-side receptor PDB, ligand SMILES, target-specific center, and shared box dimensions. On GPU unavailability, error, backend-limit rejection, or invalid pose/score, fall back to CPU `dock_molecule_qvina2` / `dock_molecule_vina` / `dock_molecule_qvina_w` on DrugSDA-Tool after preparing receptor and ligand PDBQT; pass target-specific `center`, shared `size`, and `engine="qvina2.1"`. Keep a per-result method label so selectivity comparisons do not silently mix routes.
 
 **Docking parameter consistency (L3 Principle 18):**
 - Use **identical parameters** across all targets: same box size (≥ 25 Å per dimension), same exhaustiveness.
@@ -104,8 +104,8 @@ for target in targets:
     for molecule in molecules:
         # Download pose PDBQT
         local_path = f"step{N}_{molecule_id}_{target_name}_pose.pdbqt"
-        # Download each successful dock_molecule.output_file via the
-        # DrugSDA-Tool route in molclaw-file-transfer and verify size > 0.
+        # Download GPU docking_file from DrugSDA-Model or CPU output_file
+        # from DrugSDA-Tool via molclaw-file-transfer; verify size > 0.
 ```
 
 **⚠ COUNT GATE (L3 Principle 11):** After cross-docking, verify the complete docking matrix:

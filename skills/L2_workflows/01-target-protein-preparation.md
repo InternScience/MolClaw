@@ -39,7 +39,7 @@ Protein input may arrive in six forms. Identify the form first, then follow the 
 
 **UniProt ID (e.g., "P38398"):** Call `fetch_protein_structure_by_uniprot` to retrieve the selected available structure according to `sort_by`; the result may come from an experimental RCSB entry or AlphaFold and may be `.pdb` or `.cif`. If it fails, suggest ESMFold prediction from the sequence (retrieve the sequence from UniProt first).
 
-**Amino acid sequence (raw or FASTA):** Validate with `validate_protein_sequence`. If valid and length ≤ 800 residues, call `predict_protein_structure_esmfold`. If length > 800, use `chai1_predict` with `mode="sequence"` instead — ESMFold quality degrades significantly beyond 800 residues. For multi-chain complexes, always use Chai-1 or Boltz-2, never ESMFold.
+**Amino acid sequence (raw or FASTA):** Validate with `validate_protein_sequence`. If valid and length ≤ 800 residues, call `predict_protein_structure_esmfold`. If length > 800, use `chai1_predict_sequence` / `chai1_predict_fasta` / `chai1_model_info` with `mode="sequence"` instead — ESMFold quality degrades significantly beyond 800 residues. For multi-chain complexes, always use Chai-1 or Boltz-2, never ESMFold.
 
 **PDB file path:** Skip acquisition. Proceed directly to quality assessment and repair.
 
@@ -157,8 +157,7 @@ The repaired PDB is a Category A output — it is the foundation for ALL downstr
 If the downstream workflow involves FoldX analysis (Stability, BuildModel, AlaScan, PositionScan, PSSM, AnalyseComplex, or SequenceDetail — see L1 skill `molclaw-foldx-tool`), an additional FoldX-specific repair step is **MANDATORY** after the standard pdbfixer repair:
 
 ```python
-response = await client.session.call_tool("foldx_tool", arguments={
-    "mode": "repairpdb",
+response = await client.session.call_tool("foldx_repair_pdb", arguments={
     "pdb_path": pdbfixer_output_path
 })
 foldx_repair = client.parse_result(response)

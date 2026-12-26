@@ -1,6 +1,6 @@
 ---
 name: molclaw-interaction-visualizer
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__interaction_visualizer`. **PRIMARY tool for all single-structure interaction analysis.** MCP-exposed protein–ligand / peptide / protein–protein interaction analysis and Schrödinger-style multi-dimensional visualization. Pure Python/NumPy engine covering 9 interaction types with 2D diagram, 3D PyMOL rendering, residue bar, interface heatmap, interface network, and decision-ready CSV/JSON export. Always use this tool first; fall back…"
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__visualize_ligand_interactions`, `mcp__molclaw__visualize_peptide_interactions`, `mcp__molclaw__visualize_protein_interactions`. **PRIMARY tool for all single-structure interaction analysis.** MCP-exposed protein–ligand / peptide / protein–protein interaction analysis and Schrödinger-style multi-dimensional visualization. Pure Python/NumPy engine covering 9 interaction types with 2D diagram, 3D PyMOL rendering, residue bar, interface heatmap, interface network, and decision-ready CSV/JSON export. Always use this tool first; fall back…"
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -20,7 +20,7 @@ Use the exact tool name and parameter schema exposed by the current harness. Too
 
 > [!NOTE]
 > The current MolClaw server exposes this capability as the MCP tool
-> `interaction_visualizer`. The bundled `molclaw_interaction_visualizer.py` remains
+> `visualize_ligand_interactions` / `visualize_peptide_interactions` / `visualize_protein_interactions`. The bundled `molclaw_interaction_visualizer.py` remains
 > available as an optional local CLI; it does not need to be uploaded to the server.
 
 ## When To Use This Skill
@@ -81,9 +81,8 @@ Use the exact tool name and parameter schema exposed by the current harness. Too
 
 ```python
 response = await client.session.call_tool(
-    "interaction_visualizer",
+    "visualize_ligand_interactions",
     arguments={
-        "mode": "ligand",
         "receptor_path": "/server/path/receptor_fixed.pdb",
         "ligand_path": "/server/path/docking_pose.pdbqt",
         "resid_offset": 0,

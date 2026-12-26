@@ -12,10 +12,10 @@ metadata:
 
 ### 1. Scenario Description
 
-Reads the MM/PBSA workspace from `run_mmpbsa`, auto-detects CSV files, and emits plots/reports so analysts can interpret the binding energy distributions.
+Reads the MM/PBSA workspace from `run_mmpbsa_gb` / `run_mmpbsa_pb` / `run_mmpbsa_both`, auto-detects CSV files, and emits plots/reports so analysts can interpret the binding energy distributions.
 
 Args:
-- `work_dir` (str): Workspace produced by `prepare_complex` and `run_mmpbsa` (required).
+- `work_dir` (str): Workspace produced by `prepare_complex_setup` / `prepare_complex_md` and `run_mmpbsa_gb` / `run_mmpbsa_pb` / `run_mmpbsa_both` (required).
 
 Returns:
 - `status` (str): `'success'` or `'error'`.

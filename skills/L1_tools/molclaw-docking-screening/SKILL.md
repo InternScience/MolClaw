@@ -61,6 +61,7 @@ Use this skill when:
 
 ### Stage 3. QuickVina Docking
 - Use skill `molclaw-quickvina-docking` workflow directly to obtain QuickVina ranking for the current candidate set.
+- That skill's routing order is mandatory: prefer GPU `molecule_docking_quickvina_fullprocess`, then fall back to CPU `dock_molecule_qvina2` / `dock_molecule_vina` / `dock_molecule_qvina_w` when the GPU route is unavailable or invalid. Preserve the selected method and producing service for every pose.
 - Do not re-implement its internal conversion/docking steps in this skill.
 - Keep molecule ID/SMILES mapping for downstream consensus.
 - Ensure the QuickVina workflow outputs a docked SDF file (or list of per-molecule SDF/PDBQT converted to SDF) that preserves receptor-relative 3D coordinates, so it can be directly passed to molclaw-equiscore-docking as docking_result_sdf_path.

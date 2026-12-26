@@ -1,6 +1,6 @@
 ---
 name: molclaw-esmfold
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__predict_protein_structure_esmfold`. Use ESMFold model to predict 3D structure of the input protein sequence."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__predict_protein_structure_esmfold`. Use ESMFold model to predict 3D structure of the input protein sequence."
 license: MIT license
 metadata:
     skill-author: PJLab

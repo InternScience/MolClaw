@@ -1,6 +1,6 @@
 ---
 name: molclaw-openawsem-tool
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__openawsem_sim`, `mcp__molclaw-model__openawsem_traj_extract`. Runs OpenAWSEM simulations and extracts representative trajectory frames for downstream ensemble analysis."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__openawsem_sim_annealing / mcp__molclaw__openawsem_sim_nvt_annealing`, `mcp__molclaw__openawsem_sim_annealing / mcp__molclaw__openawsem_sim_nvt_nvt`, `mcp__molclaw__openawsem_traj_extract`. Runs OpenAWSEM simulations and extracts representative trajectory frames for downstream ensemble analysis."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -15,7 +15,9 @@ Use the tool name and arguments listed by your MCP client. Python examples use r
 ## Usage
 
 ### 1. OpenAWSEM Simulation
-**Tool** `openawsem_sim`
+**Tools** `openawsem_sim_annealing`, `openawsem_sim_nvt`
+
+> Note: Call the specific tool name directly; the legacy dispatch parameter (`mode`) is encoded in the tool name and must NOT be passed as an argument.
 
 ```text
 Run OpenAWSEM coarse-grained protein simulation for annealing or NVT workflows in structure screening and folding studies.
@@ -48,11 +50,10 @@ Return:
 
 ```python
 response = await client.session.call_tool(
-    "openawsem_sim",
+    "openawsem_sim_annealing",
     arguments={
         "sim_dir": "/path/to/awsem_sim_dir",
         "steps": 1000,
-        "mode": "annealing",
         "temperature": 300.0,
         "platform": "CUDA",
         "use_frag_mem": False,
@@ -150,7 +151,7 @@ frame_files = result["frame_files"]
 ```
 
 ### 3. Simulation to Extraction Workflow
-Use `openawsem_sim` first, then feed its `simulation_dir` into `openawsem_traj_extract`.
+Use `openawsem_sim_annealing` / `openawsem_sim_nvt` first, then feed its `simulation_dir` into `openawsem_traj_extract`.
 
 ```python
 client = DrugSDAClient("https://scp.intern-ai.org.cn/api/v1/mcp/3/DrugSDA-Model")
@@ -159,11 +160,10 @@ if not await client.connect():
     return
 
 sim_resp = await client.session.call_tool(
-    "openawsem_sim",
+    "openawsem_sim_annealing",
     arguments={
         "sim_dir": "/path/to/awsem_sim_dir",
         "steps": 1000,
-        "mode": "annealing",
         "platform": "CUDA",
         "dry_run": False
     }

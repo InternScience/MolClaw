@@ -1,6 +1,6 @@
 ---
 name: molclaw-fix-pdb
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__fix_pdb`. Repair and clean PDB or mmCIF structures with PDBFixer, returning a repaired PDB path and topology counts."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__fix_pdb`. Repair and clean PDB or mmCIF structures with PDBFixer, returning a repaired PDB path and topology counts."
 license: MIT license
 metadata:
     skill-author: PJLab

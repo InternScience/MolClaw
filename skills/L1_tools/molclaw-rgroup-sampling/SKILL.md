@@ -1,6 +1,6 @@
 ---
 name: molclaw-rgroup-sampling
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__generate_rgroup_by_scaffold`, `mcp__molclaw-scp__generate_rgroup_by_scaffold_name`. Generate new molecules sampling from the input scaffold."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__generate_rgroup_by_scaffold`, `mcp__molclaw__generate_rgroup_by_scaffold_name`. Generate new molecules sampling from the input scaffold."
 license: MIT license
 metadata:
     skill-author: PJLab

@@ -1,6 +1,6 @@
 ---
 name: molclaw-denovo-sampling
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__generate_molecules_denovo`. Generate new molecules de novo."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__generate_molecules_denovo`. Generate new molecules de novo."
 license: MIT license
 metadata:
     skill-author: PJLab

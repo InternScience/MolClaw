@@ -1,12 +1,12 @@
 ---
 name: reference_gmx_mmpbsa_propro
-description: Tool reference for the MCP `gmx_mmpbsa_propro` call that calculates protein-protein free energy.
+description: Tool reference for the MCP `gmx_mmpbsa_propro_gb` / `gmx_mmpbsa_propro_pb` / `gmx_mmpbsa_propro_both` / `gmx_mmpbsa_propro_index` call that calculates protein-protein free energy.
 license: MIT license
 metadata:
     skill-author: PJLab
 ---
 
-# gmx_mmpbsa_propro Reference
+# gmx_mmpbsa_propro_gb / gmx_mmpbsa_propro_pb / gmx_mmpbsa_propro_both / gmx_mmpbsa_propro_index Reference
 
 ## Usage
 
@@ -15,7 +15,7 @@ metadata:
 Run `gmx_MMPBSA_propro` inside the prepared protein-only MD directory to compute GB, PB, or both binding energies.
 
 Args:
-- `work_dir` (str): `prepare_protein_md.run_dir` containing `em.gro`, `md.xtc`, `md.tpr`, `topol.top`, etc. (required).
+- `work_dir` (str): `prepare_protein_md_run` `run_dir` containing `em.gro`, `md.xtc`, `md.tpr`, `topol.top`, etc. (required).
 - `method` (str): Calculation mode, one of `['gb', 'pb', 'both']` (default: `'gb'`).
 - `nproc` (int | str): MPI process count (default: 16).
 - `skip_mmpbsa` (bool): If True, only builds the index file (default: False).
@@ -35,16 +35,14 @@ Return:
 - `output_files` (dict): Key output paths (index files, `gb_result_csv`, `pb_result_csv`).
 - `metrics` (dict): Parsed binding energy metrics (e.g., DELTA G values).
 
-### 2. How to use tool `gmx_mmpbsa_propro`
+### 2. How to use tool `gmx_mmpbsa_propro_gb` / `gmx_mmpbsa_propro_pb` / `gmx_mmpbsa_propro_both` / `gmx_mmpbsa_propro_index`
 
 ```python
 response = await client.session.call_tool(
-    "gmx_mmpbsa_propro",
+    "gmx_mmpbsa_propro_gb",
     arguments={
         "work_dir": "Protein_MD_01",
-        "method": "gb",
         "nproc": 32,
-        "skip_mmpbsa": False,
         "dry_run": False,
     },
 )
@@ -64,7 +62,7 @@ result = client.parse_result(response)
 }
 ```
 
-2. **Dual-mode variant** (inspired by the `gmx_mmpbsa_propro` validations with both modes enabled)
+2. **Dual-mode variant** (inspired by the `gmx_mmpbsa_propro_gb` / `gmx_mmpbsa_propro_pb` / `gmx_mmpbsa_propro_both` / `gmx_mmpbsa_propro_index` validations with both modes enabled)
 
 ```python
 {

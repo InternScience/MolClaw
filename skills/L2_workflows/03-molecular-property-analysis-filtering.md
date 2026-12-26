@@ -52,18 +52,18 @@ These counts must come from the actual validation results. Record in `run_log.md
 **Tier 1 — Basic properties (ALWAYS execute).** This is the foundation for all downstream decisions.
 
 Pass the validated `smiles_list` into each descriptor call. Read the input-aligned `metrics` and account for per-molecule `error` records. Use the following groups:
-- `calc_molecule_descriptors` (group="basic"): formula, MW, heavy atom count, bond count, formal charge
-- `calc_molecule_descriptors` (group="hydrophobicity"): LogP, molar refractivity
-- `calc_molecule_descriptors` (group="hbond"): HBD, HBA counts
-- `calc_molecule_descriptors` (group="drug_chemistry"): QED score, Lipinski violation count
-- `calc_molecule_descriptors` (group="structure_complexity"): rotatable bonds, ring count, aromatic ring count, Fsp³
+- `calc_mol_basic_descriptors`: formula, MW, heavy atom count, bond count, formal charge
+- `calc_mol_hydrophobicity_descriptors`: LogP, molar refractivity
+- `calc_mol_hbond_descriptors`: HBD, HBA counts
+- `calc_mol_drug_chemistry_descriptors`: QED score, Lipinski violation count
+- `calc_mol_structure_complexity`: rotatable bonds, ring count, aromatic ring count, Fsp³
 
-**Mandatory consistency check (L3 Principle 9):** For each molecule, verify that the MW returned by `calc_molecule_descriptors` (group="basic") is consistent with the molecular formula. If MW and formula are inconsistent (e.g., C₁₄H₁₄O₃ cannot yield MW = 244.29), the SMILES was likely parsed incorrectly. Flag the molecule, re-validate the SMILES, and recompute. Do NOT silently accept inconsistent values.
+**Mandatory consistency check (L3 Principle 9):** For each molecule, verify that the MW returned by `calc_mol_basic_descriptors` is consistent with the molecular formula. If MW and formula are inconsistent (e.g., C₁₄H₁₄O₃ cannot yield MW = 244.29), the SMILES was likely parsed incorrectly. Flag the molecule, re-validate the SMILES, and recompute. Do NOT silently accept inconsistent values.
 
 **Tier 2 — Extended properties (execute when detailed analysis or fine-grained filtering is requested).**
-- `calc_molecule_descriptors` (group="topology"): TPSA, topological descriptors. TPSA < 60 Å² → likely BBB-penetrant; TPSA > 140 Å² → poor oral bioavailability.
-- `calc_molecule_descriptors` (group="charge"): Gasteiger charge statistics.
-- `calc_molecule_descriptors` (group="complexity"): molecular complexity, aromaticity ratio, asphericity.
+- `calc_mol_topology_descriptors`: TPSA, topological descriptors. TPSA < 60 Å² → likely BBB-penetrant; TPSA > 140 Å² → poor oral bioavailability.
+- `calc_mol_charge_descriptors`: Gasteiger charge statistics.
+- `calc_mol_complexity_descriptors`: molecular complexity, aromaticity ratio, asphericity.
 
 **Tier 3 — ADMET prediction (execute when drug evaluation, toxicity screening, or pharmacokinetic assessment is needed).**
 

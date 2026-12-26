@@ -2,7 +2,7 @@
 # Setup script for wikipedia-search skill
 
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SKILLS_DST="${HOME}/.claude/skills/wikipedia-search"
+SKILLS_DST="${HOME}/.agents/skills/wikipedia-search"
 
 echo "Setting up wikipedia-search skill..."
 

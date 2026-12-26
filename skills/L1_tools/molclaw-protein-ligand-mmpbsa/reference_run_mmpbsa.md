@@ -1,12 +1,12 @@
 ---
 name: reference_run_mmpbsa
-description: Reference doc for the MCP `run_mmpbsa` call used by the Protein-Ligand MM/PBSA workflow.
+description: Reference doc for the MCP `run_mmpbsa_gb` / `run_mmpbsa_pb` / `run_mmpbsa_both` call used by the Protein-Ligand MM/PBSA workflow.
 license: MIT license
 metadata:
     skill-author: PJLab
 ---
 
-# run_mmpbsa Reference
+# run_mmpbsa_gb / run_mmpbsa_pb / run_mmpbsa_both Reference
 
 ## Usage
 
@@ -15,7 +15,7 @@ metadata:
 Executes gmx_MMPBSA on the prepared workspace; writes GB/PB CSVs and returns parsed energy summaries for the workflow.
 
 Args:
-- `work_dir` (str): Workspace from `prepare_complex` containing em.gro, md.xtc, md.tpr, topol.top, ligand files (required).
+- `work_dir` (str): Workspace from `prepare_complex_setup` / `prepare_complex_md` containing em.gro, md.xtc, md.tpr, topol.top, ligand files (required).
 - `method` (str): Select `'gb'`, `'pb'`, or `'both'` (default: `'both'`).
 - `nproc` (int | str): MPI process count (default: 32).
 - `interval` (int): Frame sampling interval (default: 1).
@@ -32,14 +32,13 @@ Returns:
 - `gb_dir`, `pb_dir` (str | None): Output folders (e.g., `work_dir/mmgbsa`, `work_dir/mmpbsa`).
 - `results` (Dict[str, Any]): Parsed energies from FINAL_RESULTS/FINAL_DECOMP.
 
-### 2. How to use tool `run_mmpbsa`
+### 2. How to use tool `run_mmpbsa_gb` / `run_mmpbsa_pb` / `run_mmpbsa_both`
 
 ```python
 response = await client.session.call_tool(
-    "run_mmpbsa",
+    "run_mmpbsa_both",
     arguments={
         "work_dir": "complex_workspace",
-        "method": "both",
         "nproc": 32,
         "generate_input": True,
         "interval": 1,

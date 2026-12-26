@@ -1,6 +1,6 @@
 ---
 name: molclaw-protein-sequence-retrieve
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__fetch_protein_sequence`. Search the target protein sequence information from the input gene name or uniprot id."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__fetch_protein_sequence`. Search the target protein sequence information from the input gene name or uniprot id."
 license: MIT license
 metadata:
     skill-author: PJLab

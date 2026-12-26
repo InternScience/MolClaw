@@ -12,8 +12,8 @@ metadata:
 
 | Operation | Preferred on DrugSDA-Model | Fallback on DrugSDA-Tool |
 | --- | --- | --- |
-| Upload | `mcp__molclaw-model__upload_file_to_server_scp` | `mcp__molclaw-scp__upload_file_to_server` |
-| Download | `mcp__molclaw-model__download_file_from_server_scp` | `mcp__molclaw-scp__download_file_from_server` |
+| Upload | `mcp__molclaw__upload_file_to_server_scp` | `mcp__molclaw__upload_file_to_server` |
+| Download | `mcp__molclaw__download_file_from_server_scp` | `mcp__molclaw__download_file_from_server` |
 
 Use the names in the table for Claude and the raw tool names below for MCP SDK calls. **File paths are service-local.** Upload an input to the service that will process it. To move a result between services, download it from the service that produced it, upload the bytes to the destination, and use the new `save_file` there.
 

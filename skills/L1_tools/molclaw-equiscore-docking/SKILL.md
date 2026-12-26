@@ -1,6 +1,6 @@
 ---
 name: molclaw-equiscore-docking
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__convert_complex_cif_to_pdb`, `mcp__molclaw-scp__convert_pdb_to_pdbqt_dock`, `mcp__molclaw-scp__convert_smiles_to_format`. End-to-end docking-score ranking using EquiScore for candidate molecules against a target protein."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__convert_complex_cif_to_pdb`, `mcp__molclaw__convert_pdb_to_pdbqt_dock`, `mcp__molclaw__convert_smiles_to_format`. End-to-end docking-score ranking using EquiScore for candidate molecules against a target protein."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -46,7 +46,7 @@ fixed_pdb_path = result["fix_pdb_file_path"]
 
 ```python
 response = await client.session.call_tool(
-    "calc_molecule_descriptors",
+    "calc_mol_drug_chemistry_descriptors",
     arguments={"smiles_list": candidate_smiles_list, "group": "drug_chemistry"}
 )
 result = client.parse_result(response)
@@ -68,7 +68,7 @@ Important:
 Two valid modes:
 - Mode A: user already provides `docking_result_sdf_path` -> use directly.
 
-- Mode B: only SMILES provided -> first generate docking poses using `dock_molecule`, then perform a **pose-preserving** PDBQT-to-SDF conversion and set `docking_result_sdf_path` to that converted docked file before continuing to step 6.
+- Mode B: only SMILES provided -> first generate docking poses through `molclaw-quickvina-docking` (GPU primary, CPU fallback), download the resulting `docking_file` or `output_file` from its producing service, then perform a **pose-preserving** PDBQT-to-SDF conversion and set `docking_result_sdf_path` to that converted docked file before continuing to step 6.
 
 The deployed `convert_smiles_to_format` tool accepts SMILES strings or `.smi` files; it does **not** convert an existing docked PDBQT pose. Using it here would regenerate ligand coordinates and lose the receptor-relative pose. Perform the file conversion with a pose-preserving converter such as Open Babel where available, then upload the resulting SDF with `molclaw-file-transfer`. If no such conversion path is available, require an already docked SDF instead of substituting a raw SMILES-derived SDF.
 

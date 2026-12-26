@@ -40,12 +40,12 @@ metadata:
 
 | Scene | Goal | Core tool | Trigger |
 |-------|------|-----------|---------| 
-| **A: Full/partial sequence redesign** | Redesign sequence for improved properties | `proteinmpnn_tool` | "design protein sequence," "redesign for stability" |
+| **A: Full/partial sequence redesign** | Redesign sequence for improved properties | `proteinmpnn_design_sequence` / `proteinmpnn_score_sequence` | "design protein sequence," "redesign for stability" |
 | **B: Mutation effect prediction** | Identify beneficial mutations | `pred_mutant_sequence` (ProSST) **[CURRENTLY UNAVAILABLE — tool not deployed on MCP server]** | "predict mutation effects" |
-| **C: Interface sequence design** | Optimize one side of a protein-protein interface | `proteinmpnn_tool` + interaction-visualizer (protein mode) | "optimize binding interface" |
-| **D: Homooligomer design** | Design symmetric multimers | `proteinmpnn_tool` `homooligomer` mode | "design symmetric dimer/trimer" |
-| **E: Sequence scoring** | Evaluate compatibility of mutations | `proteinmpnn_tool` `score_only` mode | "score these mutants" |
-| **F: Thermostability with interface preservation** | Maximize thermostability while preserving binding interfaces | `proteinmpnn_tool` + Chai-1 + interaction-visualizer (protein mode) + conformational sampling | "improve stability without affecting binding," "thermostabilize while preserving interface" |
+| **C: Interface sequence design** | Optimize one side of a protein-protein interface | `proteinmpnn_design_sequence` / `proteinmpnn_score_sequence` + interaction-visualizer (protein mode) | "optimize binding interface" |
+| **D: Homooligomer design** | Design symmetric multimers | `proteinmpnn_design_sequence` (homooligomer settings) | "design symmetric dimer/trimer" |
+| **E: Sequence scoring** | Evaluate compatibility of mutations | `proteinmpnn_score_sequence` | "score these mutants" |
+| **F: Thermostability with interface preservation** | Maximize thermostability while preserving binding interfaces | `proteinmpnn_design_sequence` / `proteinmpnn_score_sequence` + Chai-1 + interaction-visualizer (protein mode) + conformational sampling | "improve stability without affecting binding," "thermostabilize while preserving interface" |
 
 ## ProteinMPNN Parameter Guide
 
@@ -106,8 +106,7 @@ Partition ALL residues into three classes:
 For energy-based evidence complementing the distance-based classification above, run FoldX AlaScan in complex mode on the wild-type structure:
 
 ```python
-response = await client.session.call_tool("foldx_tool", arguments={
-    "mode": "alascan",
+response = await client.session.call_tool("foldx_alascan", arguments={
     "pdb_path": foldx_repaired_complex_path,
     "chains": "A,B"   # set to actual interface chain definition
 })
@@ -132,7 +131,7 @@ Parse the output `{stem}_AS.fxout` and classify residues by ΔΔG(Ala):
 3. **Conformational sampling baseline:** Run BioEmu or OpenMM to characterize wild-type conformational diversity. **Download all trajectory/structure files.**
 4. **ProteinMPNN design** with fixed interface residues, multiple temperatures (0.1, 0.2), ≥ 8 candidates.
 5. **Score by NLL fitness.**
-6. **Optional FoldX cross-validation:** Run `foldx_tool mode=buildmodel` on the top ProteinMPNN candidates to obtain ΔΔG as an independent stability predictor orthogonal to NLL fitness. Candidates ranked well by both NLL and FoldX ΔΔG are higher confidence.
+6. **Optional FoldX cross-validation:** Run `foldx_build_model` on the top ProteinMPNN candidates to obtain ΔΔG as an independent stability predictor orthogonal to NLL fitness. Candidates ranked well by both NLL and FoldX ΔΔG are higher confidence.
 
 **⚠ COUNT GATE:** Verify actual number of designs generated from ProteinMPNN output.
 
@@ -172,8 +171,7 @@ Before any FoldX energy calculation, the structure must be repaired with FoldX's
 ```python
 # Step B1a: standard pdbfixer repair (if not already done in Skill 1)
 # Step B1b: FoldX-specific repair (MANDATORY for all FoldX modes)
-response = await client.session.call_tool("foldx_tool", arguments={
-    "mode": "repairpdb",
+response = await client.session.call_tool("foldx_repair_pdb", arguments={
     "pdb_path": prepared_pdb_path
 })
 repair_result = client.parse_result(response)
@@ -196,8 +194,7 @@ When the user provides specific mutations to evaluate:
 3. Call FoldX BuildModel:
 
 ```python
-response = await client.session.call_tool("foldx_tool", arguments={
-    "mode": "buildmodel",
+response = await client.session.call_tool("foldx_build_model", arguments={
     "pdb_path": foldx_repaired_pdb,
     "mutant_file": mutant_file_server_path,
     "number_of_runs": 5
@@ -218,8 +215,7 @@ When the user wants to find which mutations are beneficial at specific sites:
 3. Call FoldX PositionScan:
 
 ```python
-response = await client.session.call_tool("foldx_tool", arguments={
-    "mode": "positionscan",
+response = await client.session.call_tool("foldx_position_scan", arguments={
     "pdb_path": foldx_repaired_pdb,
     "positions": "RA32a,KA45a"
 })
@@ -249,7 +245,7 @@ Proceed to Multi-Layer Validation (below) for structural confirmation of top can
 
 ### Layer 1: Self-Consistency Check
 
-For each candidate sequence, predict its structure with `predict_protein_structure_esmfold` (single chain) or `chai1_predict` (multi-chain).
+For each candidate sequence, predict its structure with `predict_protein_structure_esmfold` (single chain) or `chai1_predict_sequence` / `chai1_predict_fasta` / `chai1_model_info` (multi-chain).
 
 ### Mandatory Structure Download (L3 Principle 14 — CRITICAL)
 

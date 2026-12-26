@@ -79,8 +79,10 @@ pockets = result.get("pockets")
 
 ## Related service tools
 
-- `mcp__molclaw-scp__run_dpocket` — Batch-extract pocket descriptors (dpocket).
+- `mcp__molclaw__run_dpocket` — Batch-extract pocket descriptors (dpocket).
 
-- `mcp__molclaw-scp__run_tpocket` — Evaluate pocket scoring functions (tpocket).
+- `mcp__molclaw__run_tpocket` — Evaluate pocket scoring functions (tpocket).
 
-- `mcp__molclaw-scp__run_mdpocket` — Pocket detection/characterization over MD trajectories (mdpocket).
+- `mcp__molclaw__mdpocket_detect_pockets` — Detect transient and persistent binding pockets over MD trajectories (mdpocket).
+
+- `mcp__molclaw__mdpocket_characterize_pocket` — Characterize a selected pocket over MD trajectories (mdpocket).

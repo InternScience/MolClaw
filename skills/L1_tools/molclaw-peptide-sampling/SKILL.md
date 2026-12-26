@@ -1,6 +1,6 @@
 ---
 name: molclaw-peptide-sampling
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__get_pepinvent_info`, `mcp__molclaw-scp__generate_peptide_by_peptide`, `mcp__molclaw-scp__generate_peptide_by_template`. Generate new peptide molecules sampling from the input peptide sequence."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__get_pepinvent_templates`, `mcp__molclaw__get_pepinvent_amino_acids`, `mcp__molclaw__generate_peptide_by_peptide`, `mcp__molclaw__generate_peptide_by_template`. Generate new peptide molecules sampling from the input peptide sequence."
 license: MIT license
 metadata:
     skill-author: PJLab

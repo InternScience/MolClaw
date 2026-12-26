@@ -38,9 +38,9 @@ for _d in (_pkg_root, _llm_bench_root, _workspace_root):
     if _d not in sys.path:
         sys.path.insert(0, _d)
 
-from MolClaw.molclaw_run.data_loader.bench_loaders import collect_result_text, get_loader
-from MolClaw.molclaw_run.templates.template import ANSWER_OUTPUT_HINT
-from MolClaw.utils.fix_seed import set_global_seed
+from molclaw_run.data_loader.bench_loaders import collect_result_text, get_loader
+from molclaw_run.templates.template import ANSWER_OUTPUT_HINT
+from utils.fix_seed import set_global_seed
 
 CLAUDE_MODES = {"non", "both"}
 
@@ -82,28 +82,37 @@ def _copy_tree(src: str, dst: str) -> None:
             shutil.copy2(src_path, dst_path)
 
 
-def _sample_mcp_config(sample_dir: str, adapter_entry: str, node_bin: str) -> str:
-    """Give Claude the public stdio adapter without writing credentials to disk."""
-    if not os.environ.get("SCP_HUB_API_KEY") and not os.environ.get("MOLCLAW_SCP_API_KEY"):
-        raise RuntimeError("Set SCP_HUB_API_KEY (or MOLCLAW_SCP_API_KEY) before running Claude with MolClaw skills")
-    if not os.path.isfile(adapter_entry):
-        raise FileNotFoundError(f"MolClaw MCP adapter is missing: {adapter_entry}")
+def _sample_mcp_config(sample_dir: str) -> str:
+    """Write a direct Streamable HTTP MCP config without writing raw credentials to disk."""
+    key_env = (
+        "MOQI_API_KEY"
+        if os.environ.get("MOQI_API_KEY")
+        else ("MOLCLAW_SCP_API_KEY" if os.environ.get("MOLCLAW_SCP_API_KEY") else ("SCP_HUB_API_KEY" if os.environ.get("SCP_HUB_API_KEY") else ""))
+    )
+    if not key_env:
+        raise RuntimeError(
+            "Set MOQI_API_KEY (from https://moqi.intern-ai.org.cn/ after requesting scp/ailab-scp/molclaw access) "
+            "before running with MolClaw skills"
+        )
     config_path = os.path.join(sample_dir, ".molclaw-mcp.json")
-    config = {"mcpServers": {"molclaw-scp": {
-        "command": node_bin,
-        "args": [adapter_entry],
-        "env": {"MOLCLAW_LOCAL_FILE_ROOT": sample_dir},
-    }}}
-    # A custom single-server deployment may already expose the entire catalog.
-    model_url = os.environ.get("MOLCLAW_SCP_MODEL_URL")
-    tool_url = os.environ.get("MOLCLAW_SCP_SERVER_URL") or os.environ.get("MOLCLAW_SCP_MCP_URL")
-    public_tool = "https://scp.intern-ai.org.cn/api/v1/mcp/2/DrugSDA-Tool"
-    if model_url or not tool_url or tool_url.rstrip("/") == public_tool:
-        config["mcpServers"]["molclaw-model"] = {
-            "command": node_bin,
-            "args": [adapter_entry],
-            "env": {"MOLCLAW_SCP_SERVER_URL": model_url or "https://scp.intern-ai.org.cn/api/v1/mcp/3/DrugSDA-Model"},
+    default_url = "https://moqi.intern-ai.org.cn/sandbox-services/ailab-scp/molclaw/mcp"
+    mcp_url = (
+        os.environ.get("MOLCLAW_MCP_URL")
+        or os.environ.get("MOLCLAW_SCP_SERVER_URL")
+        or os.environ.get("MOLCLAW_SCP_MCP_URL")
+        or default_url
+    )
+    config = {
+        "mcpServers": {
+            "molclaw": {
+                "type": "http",
+                "url": mcp_url,
+                "headers": {
+                    "Authorization": f"Bearer ${{{key_env}}}",
+                },
+            }
         }
+    }
     with open(config_path, "w", encoding="utf-8") as stream:
         json.dump(config, stream, ensure_ascii=False, indent=2)
     return config_path
@@ -122,7 +131,7 @@ def _build_prompt(query: str, answer_hint: str, mode: str, input_file: str | Non
     # if input_file:
     #     lines.append(f"4. Input data file is available at ./{input_file}.")
     if mode == "both":
-        lines.append("Skills are available under ./.claude/skills; use them when needed.")
+        lines.append("Skills are available under ./.agents/skills; use them when needed.")
     return "\n".join(lines).strip() + "\n"
 
 
@@ -328,18 +337,24 @@ def _run_one_claude(args: tuple[Any, ...]) -> tuple[int, dict | None]:
         with open(input_path, "w", encoding="utf-8") as f:
             f.write(content.strip() + "\n")
 
+    agent_skills_dir = os.path.join(sample_dir, ".agents", "skills")
     claude_skills_dir = os.path.join(sample_dir, ".claude", "skills")
-    if os.path.exists(claude_skills_dir):
-        shutil.rmtree(claude_skills_dir, ignore_errors=True)
+    for dst in (agent_skills_dir, claude_skills_dir):
+        if os.path.islink(dst):
+            os.unlink(dst)
+        elif os.path.exists(dst):
+            shutil.rmtree(dst, ignore_errors=True)
     if mode == "both":
-        _copy_tree(skills_src_dir, claude_skills_dir)
+        _copy_tree(skills_src_dir, agent_skills_dir)
+        os.makedirs(os.path.dirname(claude_skills_dir), exist_ok=True)
+        try:
+            os.symlink(os.path.relpath(agent_skills_dir, os.path.dirname(claude_skills_dir)), claude_skills_dir)
+        except OSError:
+            _copy_tree(skills_src_dir, claude_skills_dir)
 
     call_extra_args = list(extra_args)
     if mode == "both" and settings.get("use_molclaw_mcp", True):
-        adapter_entry = os.path.join(_llm_bench_root, "molclaw_run", "mcp_adapter", "stdio_public.mjs")
-        mcp_config = _sample_mcp_config(
-            sample_dir, adapter_entry, os.environ.get("MOLCLAW_NODE_BIN", "node")
-        )
+        mcp_config = _sample_mcp_config(sample_dir)
         call_extra_args.extend(["--mcp-config", mcp_config])
 
     extra_answer_hint = getattr(loader, "get_extra_answer_hint", lambda s, t: None)(sample, subtask) or ANSWER_OUTPUT_HINT

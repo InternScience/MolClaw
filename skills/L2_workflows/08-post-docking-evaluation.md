@@ -143,8 +143,7 @@ For protein-protein or peptide-protein complexes (NOT small-molecule ligands), F
 2. Run FoldX AnalyseComplex:
 
 ```python
-response = await client.session.call_tool("foldx_tool", arguments={
-    "mode": "analysecomplex",
+response = await client.session.call_tool("foldx_analyse_complex", arguments={
     "pdb_path": foldx_repaired_complex_path,
     "chains": "A,B"   # MUST match actual chain IDs in PDB
 })

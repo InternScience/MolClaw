@@ -1,6 +1,6 @@
 ---
 name: molclaw-pack-sidechains
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__pack_sidechains`. Predicts full-atom sidechain conformations from backbone PDBs using AttnPacker for structure preparation workflows."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__pack_sidechains`. Predicts full-atom sidechain conformations from backbone PDBs using AttnPacker for structure preparation workflows."
 license: MIT license
 metadata:
     skill-author: PJLab

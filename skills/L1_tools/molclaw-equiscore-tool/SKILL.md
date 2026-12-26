@@ -1,6 +1,6 @@
 ---
 name: molclaw-equiscore-tool
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__equiscore_pipeline`, `mcp__molclaw-model__equiscore_pocket`, `mcp__molclaw-model__equiscore_screen`. Unified EquiScore skill for pocket extraction, pocket scoring, and end-to-end docking-to-score pipeline execution."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__equiscore_pipeline`, `mcp__molclaw__equiscore_pocket`, `mcp__molclaw__equiscore_screen`. Unified EquiScore skill for pocket extraction, pocket scoring, and end-to-end docking-to-score pipeline execution."
 license: MIT license
 metadata:
     skill-author: PJLab

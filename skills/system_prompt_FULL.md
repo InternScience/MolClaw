@@ -148,7 +148,7 @@ Based on the task and the skills you have read, explicitly answer the following 
 - What is the core objective? Which sub-tasks are required?
 - Which tools are needed? In what order? Which steps depend on others?
 - Which tools are on the **critical path** (task fails without them)? Which are **value-added** (nice to have)?
-- What is the fallback if a critical tool fails? (e.g., if QuickVina fails, try KarmaDock)
+- What is the fallback if a critical tool fails? (e.g., for QuickVina docking, prefer the GPU full-process tool, fall back to CPU `dock_molecule_qvina2` / `dock_molecule_vina` / `dock_molecule_qvina_w`, then try KarmaDock if both Vina-family routes fail)
 - **Research integration timing (if LR tools will be used):** At which phase should literature search occur? Before computation (context and baselines), during iteration (SAR guidance when optimization stagnates), or after computation (validation against published data)?
 
 ### 0.3 Self-Check: Review Your Plan

@@ -462,6 +462,13 @@ class ACNetCuratedLoader(BaseBenchLoader):
                 }
                 for col in optional_columns:
                     sample[col] = (row.get(col) or "").strip()
+                if not sample.get("s1") or not sample.get("s2"):
+                    m_a = re.search(r"Molecule\s+A:\s*([^\s\n]+)", q)
+                    m_b = re.search(r"Molecule\s+B:\s*([^\s\n]+)", q)
+                    if m_a and not sample.get("s1"):
+                        sample["s1"] = m_a.group(1).strip()
+                    if m_b and not sample.get("s2"):
+                        sample["s2"] = m_b.group(1).strip()
                 data.append(sample)
         if max_samples is not None and max_samples > 0:
             data = data[:max_samples]
@@ -728,15 +735,18 @@ class MolbenchVsLoader(BaseBenchLoader):
         try:
             parsed = json.loads(raw)
             if isinstance(parsed, list):
-                top3: List[str] = []
+                ranking: List[str] = []
+                seen: set[str] = set()
                 for v in parsed:
                     if v is None:
                         continue
                     v_str = str(v).strip()
-                    if v_str:
-                        top3.append(v_str)
-                if top3:
-                    out["top3"] = top3[:3]
+                    if v_str and v_str not in seen:
+                        seen.add(v_str)
+                        ranking.append(v_str)
+                if ranking:
+                    out["ranking"] = ranking
+                    out["top3"] = ranking[:3]
         except Exception:
             return out
         return out
@@ -796,7 +806,7 @@ class RdkitBenchLoader(BaseBenchLoader):
         return (sample.get("query") or "").strip()
 
     def get_extra_answer_hint(self, sample: Dict[str, Any], subtask: str) -> Optional[str]:
-        from MolClaw.molclaw_run.templates.template import RDKIT_ANSWER_HINT
+        from molclaw_run.templates.template import RDKIT_ANSWER_HINT
         return RDKIT_ANSWER_HINT
 
     def get_dataset_content(self, sample: Dict[str, Any], subtask: str) -> str:

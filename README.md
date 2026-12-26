@@ -26,7 +26,7 @@ This open-source release combines a benchmark suite, a hierarchical skill librar
 - **Hierarchical skill architecture (`L1`/`L2`/`L3`)** that separates atomic tool operations, workflow composition, and methodology-level scientific governance.
 - **Model- and runtime-agnostic design philosophy**: skill definitions are intended to remain stable as backbone models and agent runtimes evolve.
 - **Unified benchmark stack (`molbench`)** covering molecular screening and molecular optimization settings under standardized evaluation protocols.
-- **Runnable execution pipelines in `molclaw_run`** for direct baseline LLM inference and Claude Code skill-driven execution.
+- **Runnable execution pipelines in `molclaw_run`** for direct baseline LLM inference and agent-harness skill-driven execution.
 
 <div align="center">
   <img src="assets/molclaw_architecture.png" alt="MolClaw Architecture" width="920" />
@@ -64,11 +64,11 @@ This open-source release combines a benchmark suite, a hierarchical skill librar
 
 This hierarchy is built to be **modular, composable, and auditable**, so complex workflows remain maintainable as tasks, tools, and model backbones evolve.
 
-For Claude Code usage, copy skills into your task workspace:
+Copy `skills/` into the skill directory recognized by your agent harness (for example `./.agents/skills/` or `./.claude/skills/`):
 
 ```bash
-mkdir -p ./.claude/skills
-cp -R <YOUR_CLONED_MOLCLAW_DIR>/skills/* ./.claude/skills/
+mkdir -p ./.agents/skills
+cp -R <YOUR_CLONED_MOLCLAW_DIR>/skills/* ./.agents/skills/
 ```
 
 ---
@@ -86,11 +86,15 @@ conda activate molclaw
 
 This environment is the recommended baseline for `molbench` inference and evaluation dependencies.
 
-### 2) Configure Environment
+### 2) Obtain a Moqi API Key & Configure Environment
+
+1. Visit [https://moqi.intern-ai.org.cn/](https://moqi.intern-ai.org.cn/) and **apply for invocation access to `scp/ailab-scp/molclaw`**.
+2. **Create your API key** on the Moqi platform.
+3. Configure `.env` locally (never commit `.env`):
 
 ```bash
 cp .env.template .env
-# edit .env and fill required keys/endpoints for your model provider
+# edit .env and set MOQI_API_KEY (plus OPENAI_API_KEY if running baselines)
 
 # load env vars into current shell
 set -a
@@ -98,47 +102,49 @@ source .env
 set +a
 ```
 
-### 3) Connect Claude Code to the MolClaw MCP Server
+### 3) Connect Your Agent Harness to the MolClaw MCP Server
 
-Register both public DrugSDA endpoints in Claude Code:
+All **116 MolClaw tools** are served through a single unified Streamable HTTP MCP endpoint on Moqi:
 
-```bash
-claude mcp add \
-  molclaw-scp \
-  --transport http \
-  'https://scp.intern-ai.org.cn/api/v1/mcp/2/DrugSDA-Tool' \
-  --header "SCP-HUB-API-KEY: ${SCP_HUB_API_KEY}"
+- **MCP URL:** `https://moqi.intern-ai.org.cn/sandbox-services/ailab-scp/molclaw/mcp`
+- **Auth Header:** `Authorization: Bearer ${MOQI_API_KEY}`
 
-claude mcp add --transport http molclaw-model \
-  'https://scp.intern-ai.org.cn/api/v1/mcp/3/DrugSDA-Model' \
-  --header "SCP-HUB-API-KEY: ${SCP_HUB_API_KEY}"
+Add this server in any MCP-compatible coding agent / agent harness (e.g., Codex, Claude Code, Cursor, OpenCode, etc.). Standard MCP client JSON configuration:
+
+```json
+{
+  "mcpServers": {
+    "molclaw": {
+      "type": "http",
+      "url": "https://moqi.intern-ai.org.cn/sandbox-services/ailab-scp/molclaw/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MOQI_API_KEY}"
+      }
+    }
+  }
+}
 ```
 
-Load the key from your environment before registering the servers. Use `claude mcp list` to check both connections.
+### 4) Load Skills into Your Agent Workspace
 
-### 4) Claude Code Interact with Skills
-
-Copy the Skills into your Claude Code workspace and then you can interact with them in your conversations.
+MolClaw's MCP tools and hierarchical skills are **harness-agnostic**. Copy `skills/` into your task workspace's skill folder (e.g., `./.agents/skills/` or your harness's configured skill path), start your agent harness in that workspace, and prompt your drug discovery task:
 
 ```bash
 # in your task workspace
-mkdir -p ./.claude/skills
-cp -R <YOUR_CLONED_MOLCLAW_DIR>/skills/* ./.claude/skills/
-
-claude
-# then run /init and ask your task
+mkdir -p ./.agents/skills
+cp -R <YOUR_CLONED_MOLCLAW_DIR>/skills/* ./.agents/skills/
 ```
 
 ### 5) Benchmark Runs
 
-Use the commands below for baseline and Claude benchmark runs; each command performs inference and automatic `molbench` evaluation.
+Use the commands below for baseline and agent-harness benchmark runs; each command performs inference and automatic `molbench` evaluation.
 
 ```bash
 # Baseline benchmark run (direct LLM inference + auto evaluation)
 bash molclaw_run/infer/baselines/launch_baseline.sh --cfg config/baseline_molbench-ms-1.yaml
 
-# Claude benchmark run (Claude Code workflow + auto evaluation)
-bash molclaw_run/infer/claude_agent/launch_claude.sh --cfg config/claude_template.yaml --claude-mode both
+# Reference agent-harness benchmark run (skills + MCP + auto evaluation)
+bash molclaw_run/infer/agent/launch_claude.sh --cfg config/claude_template.yaml --claude-mode both
 ```
 
 You can switch datasets/tasks by replacing the config file with other templates in `config/`.
@@ -169,7 +175,6 @@ If you use MolClaw in your research or projects, please consider citing our pape
   author={Zhang, Lisheng and Wang, Lilong and Sun, Xiangyu and Tang, Wei and Su, Haoyang and Qian, Yuehui and Yang, Qikui and Li, Qingsong and Tang, Zhenyu and Sun, Haoran and others},
   journal={arXiv preprint arXiv:2604.21937},
   year={2026}
-}
 }
 ```
 ---

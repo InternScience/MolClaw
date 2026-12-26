@@ -1,6 +1,6 @@
 ---
 name: molclaw-chai1-predict
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__chai1_predict`. Predict protein structures with Chai-1 from sequence or FASTA input and return model scoring summaries."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__chai1_predict_sequence / mcp__molclaw__chai1_predict_fasta / mcp__molclaw__chai1_model_info_sequence`, `mcp__molclaw__chai1_predict_sequence / mcp__molclaw__chai1_predict_fasta / mcp__molclaw__chai1_model_info_fasta`, `mcp__molclaw__chai1_model_info`. Predict protein structures with Chai-1 from sequence or FASTA input and return model scoring summaries."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -16,7 +16,9 @@ Use the tool name and arguments listed by your MCP client. Python examples use r
 
 ### 1. Chai-1 Prediction (Sequence/FASTA)
 
-**Tool** `chai1_predict`
+**Tools** `chai1_predict_sequence`, `chai1_predict_fasta`, `chai1_model_info`
+
+> Note: Call the specific tool name directly; the legacy dispatch parameter (`mode`) is encoded in the tool name and must NOT be passed as an argument.
 
 ```text
 Predict protein structures with Chai-1 from sequences or FASTA, run inference (unless dry-run), and return per-model scoring summaries.
@@ -40,9 +42,8 @@ Return:
 
 ```python
 response = await client.session.call_tool(
-    "chai1_predict",
+    "chai1_predict_sequence",
     arguments={
-        "mode": "sequence",
         "seq": "MKFLILLFNILCLFPVLAADNHGVS",
         "name": "my_protein",
         "samples": 5,

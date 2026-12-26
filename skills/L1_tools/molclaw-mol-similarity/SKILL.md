@@ -1,6 +1,6 @@
 ---
 name: molclaw-mol-similarity
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__calc_common_fragments`, `mcp__molclaw-scp__calc_morgan_similarity`. Calculate both Tanimoto similarities and the count of shared structural fragments between a target molecule and a list of candidate molecules via Morgan fingerprints."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__calc_common_fragments`, `mcp__molclaw__calc_morgan_similarity`. Calculate both Tanimoto similarities and the count of shared structural fragments between a target molecule and a list of candidate molecules via Morgan fingerprints."
 license: MIT license
 metadata:
     skill-author: PJLab

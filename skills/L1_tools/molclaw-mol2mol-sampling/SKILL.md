@@ -1,6 +1,6 @@
 ---
 name: molclaw-mol2mol-sampling
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__optimize_molecule_mol2mol`. Generate new molecules sampling from the input molecule."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__optimize_molecule_mol2mol`. Generate new molecules sampling from the input molecule."
 license: MIT license
 metadata:
     skill-author: PJLab

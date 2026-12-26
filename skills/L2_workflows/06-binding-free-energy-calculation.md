@@ -26,9 +26,9 @@ metadata:
 
 **This is L3 Tier 4 — the most expensive validation.** Apply only to a small number of final candidates, typically ≤ 5.
 
-**Fast alternative for protein-protein interface energy (FoldX):** If the goal is rapid ranking of protein-protein interface binding strength (minutes vs hours for MMPBSA), consider using `foldx_tool mode=analysecomplex` as a Tier 3 pre-screening step before committing to full MMPBSA. Use FoldX AnalyseComplex to rank candidates, then apply MMPBSA only to the top 3–5. See L1 skill `molclaw-foldx-tool` for details and scoring interpretation. Note: FoldX uses an empirical force field and is NOT a substitute for MMPBSA when quantitative ΔG is required — it is a fast ranking tool.
+**Fast alternative for protein-protein interface energy (FoldX):** If the goal is rapid ranking of protein-protein interface binding strength (minutes vs hours for MMPBSA), consider using `foldx_analyse_complex` as a Tier 3 pre-screening step before committing to full MMPBSA. Use FoldX AnalyseComplex to rank candidates, then apply MMPBSA only to the top 3–5. See L1 skill `molclaw-foldx-tool` for details and scoring interpretation. Note: FoldX uses an empirical force field and is NOT a substitute for MMPBSA when quantitative ΔG is required — it is a fast ranking tool.
 
-**Alternative hotspot identification with FoldX AlaScan:** For faster hotspot residue identification without MD simulation, run `foldx_tool mode=alascan` with `chains` on the complex. Residues with ΔΔG(Ala) > 1.0 kcal/mol are interface hotspots. Cross-validate with MMPBSA per-residue decomposition when both are available.
+**Alternative hotspot identification with FoldX AlaScan:** For faster hotspot residue identification without MD simulation, run `foldx_alascan` with `chains` on the complex. Residues with ΔΔG(Ala) > 1.0 kcal/mol are interface hotspots. Cross-validate with MMPBSA per-residue decomposition when both are available.
 
 ## Prerequisites
 
@@ -55,9 +55,9 @@ For Scene A, clean the receptor with `fix_pdb(pdb_file_path=...)` on DrugSDA-Too
 
 **Post-repair download (L3 Principle 14):** Download the repaired PDB to local workspace.
 
-### Step 2: Complex Preparation and MD Simulation (`prepare_complex`)
+### Step 2: Complex Preparation and MD Simulation (`prepare_complex_setup` / `prepare_complex_md`)
 
-For Scene A, call `prepare_complex` on DrugSDA-Model with the Model-side `protein` and docked `ligand` paths and `full_md=True`. Transfer the docking output to DrugSDA-Model first if it was produced on DrugSDA-Tool. Set `pose` when selecting a particular PDBQT pose. The tool builds the system, runs energy minimization, equilibrates (NVT → NPT), and runs production MD. Set `nvt_time`, `npt_time`, and `md_time` in picoseconds.
+For Scene A, call `prepare_complex_md` on DrugSDA-Model with the Model-side `protein` and docked `ligand` paths. Transfer the docking output to DrugSDA-Model first if it was produced on DrugSDA-Tool. Set `pose` when selecting a particular PDBQT pose. The tool builds the system, runs energy minimization, equilibrates (NVT → NPT), and runs production MD. Set `nvt_time`, `npt_time`, and `md_time` in picoseconds.
 
 **Recommended simulation parameters:**
 
@@ -90,9 +90,9 @@ For each returned Model-service artifact path, use `download_file_from_server_sc
 
 **⚠ The MD simulation step is NOT considered complete until ALL output files have been downloaded and verified.**
 
-### Step 3: MM-PBSA/GBSA Calculation (`run_mmpbsa`)
+### Step 3: MM-PBSA/GBSA Calculation (`run_mmpbsa_gb` / `run_mmpbsa_pb` / `run_mmpbsa_both`)
 
-For Scene A, call `run_mmpbsa` on DrugSDA-Model with `work_dir` set to `prepare_complex.output_dir`. Read `results` for energy and decomposition summaries and use the reported `gb_dir` or `pb_dir` for the corresponding result files.
+For Scene A, call `run_mmpbsa_gb` / `run_mmpbsa_pb` / `run_mmpbsa_both` on DrugSDA-Model with `work_dir` set to `prepare_complex_md` `output_dir`. Read `results` for energy and decomposition summaries and use the reported `gb_dir` or `pb_dir` for the corresponding result files.
 
 **Method selection:**
 
@@ -113,7 +113,7 @@ Download ALL MMPBSA output files via the Model route in `molclaw-file-transfer`:
 
 ### Step 4: Analysis and Visualization (`analyze_mmpbsa`, optional)
 
-For Scene A, call `analyze_mmpbsa` on DrugSDA-Model with `work_dir` set to `run_mmpbsa.output_dir`. Read `reports` and `files` for visualization and per-residue decomposition artifacts.
+For Scene A, call `analyze_mmpbsa` on DrugSDA-Model with `work_dir` set to `run_mmpbsa_gb / run_mmpbsa_pb / run_mmpbsa_both.output_dir`. Read `reports` and `files` for visualization and per-residue decomposition artifacts.
 
 ### Post-Analysis Image Download (L3 Principle 15 — MANDATORY)
 
@@ -183,7 +183,7 @@ If MM-PBSA results contradict docking-based rankings:
 
 | Failure | Likely cause | Recovery |
 |---------|-------------|----------|
-| `prepare_complex` fails at topology generation | Ligand parameterization error | Check if ligand SMILES is valid; try re-converting the ligand format |
+| `prepare_complex_setup` / `prepare_complex_md` fails at topology generation | Ligand parameterization error | Check if ligand SMILES is valid; try re-converting the ligand format |
 | MD simulation crashes mid-run | System instability; bad initial geometry | Re-run energy minimization with more steps; increase equilibration time |
 | ΔG is positive (repulsive) | Ligand not in a favorable pose | Re-examine the docking pose; try the deployed KarmaDock alternative |
 | GB and PB give opposite rankings | Strong electrostatic effects | Report both; favor PB for charged systems; note uncertainty |

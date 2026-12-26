@@ -25,6 +25,8 @@ import sys
 
 def _weighted_average(items: list[tuple[float, int]]) -> float:
     total_weight = sum(weight for _, weight in items)
+    if total_weight <= 0:
+        return 0.0
     return sum(value * weight for value, weight in items) / total_weight
 
 
@@ -62,7 +64,7 @@ def _aggregate_mol_opt_scores(results_out: dict, prefix: str) -> None:
     ) / total_n
     improvement = {
         "mean": mean,
-        "variance": second_moment - mean ** 2,
+        "variance": max(0.0, second_moment - mean ** 2),
         "min": min(float(results_out[key]["improvement"]["min"]) for key in keys),
         "max": max(float(results_out[key]["improvement"]["max"]) for key in keys),
         "success_rate": _weighted_average(
@@ -145,12 +147,12 @@ def main() -> None:
     if dataset in ("molbench-ms-3", "Molbench_vs"):
         print("Molbench_vs eval uses GT-top3 average rank logic in evaluate.eval_runner (missing prediction uses candidates_num+1).")
 
-    # Ensure package root is importable
+    # Ensure package root is importable (avoid inserting molbench_root, which shadows ChemCoTBench's `eval` package)
     script_dir = os.path.dirname(os.path.abspath(__file__))
     molbench_root = os.path.dirname(script_dir)
     project_root = os.path.dirname(molbench_root)
     workspace_root = os.path.dirname(project_root)
-    for p in (workspace_root, project_root, molbench_root):
+    for p in (workspace_root, project_root):
         if p not in sys.path:
             sys.path.insert(0, p)
 
@@ -167,7 +169,7 @@ def main() -> None:
             else:
                 eval_root = os.path.abspath(os.path.join(work_space, "molbench", "eval", "ChemCoTBench", "baseline_and_eval"))
 
-    from MolClaw.molbench.eval.eval_runner import (
+    from molbench.eval.eval_runner import (
         ChemCoTBenchMolEditEval,
         ChemCoTBenchMolOptPhyschemEval,
         ChemCoTBenchMolOptTargetEval,

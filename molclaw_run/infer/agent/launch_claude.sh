@@ -87,7 +87,7 @@ fi
 CFG_FILE="$resolved_cfg"
 
 cmd=(
-  python "$PROJECT_DIR/molclaw_run/infer/claude_agent/run_claude.py"
+  python "$PROJECT_DIR/molclaw_run/infer/agent/run_claude.py"
   --cfg "$CFG_FILE"
   --claude-mode "$CLAUDE_MODE"
   --claude-bin "$CLAUDE_BIN"

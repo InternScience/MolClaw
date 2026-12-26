@@ -1,6 +1,6 @@
 ---
 name: molclaw-sequence-valid-check
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__validate_protein_sequence`. Check if the input protein sequence is valid."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__validate_protein_sequence`. Check if the input protein sequence is valid."
 license: MIT license
 metadata:
     skill-author: PJLab

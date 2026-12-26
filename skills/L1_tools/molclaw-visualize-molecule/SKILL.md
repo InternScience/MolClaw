@@ -1,6 +1,6 @@
 ---
 name: molclaw-visualize-molecule
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__visualize_molecule`. Render a molecule from a SMILES string or a server-side molecular structure file with the MolClaw MCP tool `visualize_molecule`.\n"
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__visualize_molecule`. Render a molecule from a SMILES string or a server-side molecular structure file with the MolClaw MCP tool `visualize_molecule`.\n"
 license: MIT license
 metadata:
   skill-author: PJLab
@@ -17,7 +17,7 @@ Use the live MCP tool `visualize_molecule` when the task needs a simple molecula
 structure image.
 
 This tool produces a depiction only. It does not calculate molecular properties
-or protein–ligand interactions. Use `interaction_visualizer` instead when the
+or protein–ligand interactions. Use `visualize_ligand_interactions` / `visualize_peptide_interactions` / `visualize_protein_interactions` instead when the
 task requires residue-level interaction analysis.
 
 ## Input

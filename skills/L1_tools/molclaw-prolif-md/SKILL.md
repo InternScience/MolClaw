@@ -26,7 +26,7 @@ Analyze protein-ligand interaction fingerprints in molecular dynamics (MD) traje
 ## Input Source Mapping
 | Parameter | Source Guidance |
 |-----------|-----------------|
-| `topology_path` | Output topology file from MD workflow tools: e.g., `protein_openmm_md`, `prepare_complex`, `prepare_protein_md`, or `goca_pipeline` (`.psf`/`.pdb`/`.prmtop`) |
+| `topology_path` | Output topology file from MD workflow tools: e.g., `protein_openmm_setup` / `protein_openmm_md_run`, `prepare_complex_setup` / `prepare_complex_md`, `prepare_protein_setup` / `prepare_protein_md_run`, or `goca_setup` / `goca_full_md` (`.psf`/`.pdb`/`.prmtop`) |
 | `trajectory_path` | Output trajectory file from the same MD workflow tools (`.dcd`/`.nc`/`.xtc`) |
 | `ligand_selection` | User-provided ligand selection string, for example `resname LIG` or `resid 100-101` |
 | `protein_selection` | Defaults to `protein`; can be customized to narrow protein scope |

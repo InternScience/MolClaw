@@ -50,7 +50,7 @@ metadata:
 | **11–100 molecules** | Two-tier screening | Tier 1: property pre-filter → Tier 2: dock survivors | Balance efficiency and coverage |
 | **101–500 molecules** | Three-tier screening | Tier 1: property filter → Tier 2: docking → Tier 3: EquiScore + interaction analysis for Top 15–20 | Standard virtual screening |
 | **501–2000 molecules** | Four-tier screening | Tier 1: strict property filter → Tier 2: Boltz-2 rapid binding probability → Tier 3: dock Top 100 → Tier 4: EquiScore + interaction analysis for Top 15 | Large-scale campaign |
-| **> 2000 molecules** | Recommend KarmaDock or stricter pre-filter | Advise user to use KarmaDock for initial screening or provide stricter filtering criteria to reduce the library | QuickVina's per-molecule MCP calls would be too slow |
+| **> 2000 molecules** | GPU QuickVina after stricter pre-filter, or KarmaDock | Reduce the library before per-molecule docking; use GPU QuickVina for the retained set or KarmaDock when its batch workflow is more suitable | GPU acceleration helps, but thousands of individual MCP calls still carry substantial orchestration cost |
 
 Record the chosen strategy and rationale in `run_log.md`.
 
@@ -67,7 +67,7 @@ valid_count = sum(1 for row in validation_result["valid_res"] if row["is_valid"]
 ```
 Record: "Input: X molecules → Valid: Y molecules → Invalid: Z molecules (reasons: ...)". The count Y must come from the actual validation results, not from memory or expectation.
 
-**Step 3 — Property pre-filter (if strategy requires it).** Call `calc_molecule_descriptors` on DrugSDA-Tool with the validated `smiles_list`. Use `group="drug_chemistry"` for QED and Lipinski violations and `group="basic"` for MW. Read input-aligned `metrics` from each call. Apply the following default thresholds (adjust if user specifies otherwise):
+**Step 3 — Property pre-filter (if strategy requires it).** Call `calc_mol_drug_chemistry_descriptors` (and other `calc_mol_*_descriptors` / `calc_mol_structure_complexity` tools as needed) on DrugSDA-Tool with the validated `smiles_list` — e.g., `calc_mol_drug_chemistry_descriptors` for QED and Lipinski violations and `group="basic"` for MW. Read input-aligned `metrics` from each call. Apply the following default thresholds (adjust if user specifies otherwise):
 
 | Criterion | Default threshold | When to relax |
 |-----------|------------------|---------------|
@@ -187,7 +187,7 @@ Before docking execution, search for experimentally validated binders of the tar
 
 ## Phase 5: Docking Execution
 
-**Primary method — QuickVina2.** Convert each ligand to PDBQT with `convert_smiles_to_format`. On DrugSDA-Tool, call `dock_molecule` with the `receptor_file` and `ligand_file` PDBQT paths, `engine="qvina2.1"`, and three-element `center` and `size` arrays in Å. Collect `best_affinity` (kcal/mol, more negative = better) and `output_file`.
+**Primary method — GPU QuickVina2, with CPU fallback.** Follow `molclaw-quickvina-docking`: first call `molecule_docking_quickvina_fullprocess` on DrugSDA-Model with a Model-side receptor PDB, ligand SMILES, and scalar pocket center/size fields. Collect `docking_affinity_value` and `docking_file`. If the GPU tool is unavailable, errors, violates its backend limits, or produces no valid negative-affinity pose, transfer/upload the inputs to DrugSDA-Tool, convert receptor and ligand to PDBQT, and call CPU `dock_molecule_qvina2` / `dock_molecule_vina` / `dock_molecule_qvina_w` with `engine="qvina2.1"`; collect `best_affinity` and `output_file`. Normalize both routes to affinity, pose path, producing service, and method before ranking. Do not treat a GPU infrastructure failure as a molecule-level docking failure.
 
 ### Checkpoint A — Immediate Sanity Check After Each Docking (L3 Principle 12)
 
@@ -195,9 +195,9 @@ After EACH individual docking call, verify:
 
 | Check | Condition | Action on failure |
 |-------|-----------|-------------------|
-| Score sign | `best_affinity` < 0 | If positive → **docking failure**. Do NOT silently accept. Execute progressive box enlargement (see below). |
-| Score magnitude | `best_affinity` > −15.0 for standard drug-like molecules | Flag as "anomalous — possible oversized ligand or box error" |
-| Output file | `output_file` exists and is non-empty | If missing → docking crashed, retry with larger box |
+| Score sign | normalized `affinity_kcal_mol` < 0 | If non-negative → **docking failure**. Do NOT silently accept. Fall back from GPU to CPU, then execute progressive box enlargement if needed. |
+| Score magnitude | normalized `affinity_kcal_mol` > −15.0 for standard drug-like molecules | Flag as "anomalous — possible oversized ligand or box error" |
+| Output file | normalized `pose_file` exists and is non-empty | If missing → docking failed; fall back from GPU to CPU, then retry with a larger box if needed |
 
 ### Progressive Box Enlargement on Failure (L3 Principle 18)
 
@@ -205,11 +205,12 @@ If any docking returns an error, a positive score, or no valid pose:
 
 | Retry # | Box size (each dimension) | Action |
 |---------|--------------------------|--------|
-| 0 (initial) | max(25, detected_size) | Standard attempt |
-| 1 | 30 Å | If initial fails |
-| 2 | 40 Å | If retry 1 fails |
-| 3 | 47.625 Å | If retry 2 fails |
-| 4 (fallback) | — | Switch to KarmaDock |
+| 0 (initial) | max(25, detected_size) | GPU attempt when available |
+| CPU fallback | same as initial | On any GPU failure, retry once with CPU `dock_molecule_qvina2` / `dock_molecule_vina` / `dock_molecule_qvina_w` |
+| 1 | 30 Å | CPU retry if the same-box CPU attempt fails |
+| 2 | 40 Å | CPU retry if retry 1 fails |
+| 3 | 47.625 Å | Final CPU Vina-family retry |
+| 4 (fallback) | — | After the CPU route is exhausted, switch to KarmaDock |
 
 Log every retry attempt and its outcome in `run_log.md`. If ALL molecules in a batch fail docking, the problem is likely in receptor preparation — check receptor format and box definition.
 
@@ -217,22 +218,12 @@ Log every retry attempt and its outcome in `run_log.md`. If ALL molecules in a b
 
 **After EACH successful docking, download the docking pose file:**
 
-```python
-# Direct MCP SDK example with a client connected to DrugSDA-Tool
-import base64
-from pathlib import Path
+Use `molclaw-file-transfer` with the route recorded in the normalized result:
 
-response = await tool_client.session.call_tool(
-    "download_file_from_server",
-    arguments={"file_path": result["output_file"]}
-)
-dl = tool_client.parse_result(response)
-pose_bytes = base64.b64decode(dl["base64_string"], validate=True)
-if not pose_bytes:
-    raise ValueError("Downloaded docking pose is empty")
-local_path = Path(f"step{N}_mol{i:02d}_docking_pose.pdbqt")
-local_path.write_bytes(pose_bytes)
-```
+- `method="quickvina_gpu"`: download `docking_file`/`pose_file` from DrugSDA-Model with `download_file_from_server_scp`.
+- `method="quickvina_cpu"`: download `output_file`/`pose_file` from DrugSDA-Tool with `download_file_from_server`.
+
+Write the bytes to a step-numbered local PDBQT and verify that the file exists and is non-empty.
 
 **A docking step is NOT considered complete until the pose file has been downloaded and verified.** These pose files are Category A (user-critical) outputs — they are essential for downstream analysis, user verification, and visualization.
 

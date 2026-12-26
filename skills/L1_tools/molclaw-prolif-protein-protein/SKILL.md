@@ -26,7 +26,7 @@ Analyze protein-protein interaction trajectories and generate interface interact
 ## Input Source Mapping
 | Parameter | Source Guidance |
 |-----------|-----------------|
-| `topology_path` | System topology from MD tools: e.g., `protein_openmm_md`, `prepare_protein_md`, `goca_pipeline` |
+| `topology_path` | System topology from MD tools: e.g., `protein_openmm_setup` / `protein_openmm_md_run`, `prepare_protein_setup` / `prepare_protein_md_run`, `goca_setup` / `goca_full_md` |
 | `trajectory_path` | Trajectory from the same MD tools, containing dynamic information for both protein chains |
 | `selection_a` | User-defined selection string for protein chain A, for example `segid A` or `protein and chainid A` |
 | `selection_b` | User-defined selection string for protein chain B, for example `segid B` or `protein and chainid B` |

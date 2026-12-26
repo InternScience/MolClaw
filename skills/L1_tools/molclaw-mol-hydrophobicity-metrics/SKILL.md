@@ -1,6 +1,6 @@
 ---
 name: molclaw-mol-hydrophobicity-metrics
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__calc_molecule_descriptors`. Computes hydrophobicity-related molecular descriptors for a given list of SMILES strings, returning the octanol-water partition coefficient (logP) and molar refractivity for each input molecule."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__calc_mol_hydrophobicity_descriptors`. Computes hydrophobicity-related molecular descriptors for a given list of SMILES strings, returning the octanol-water partition coefficient (logP) and molar refractivity for each input molecule."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -12,14 +12,13 @@ metadata:
 
 Use the tool name and arguments listed by your MCP client. Python examples use raw MCP tool names. For local input files, follow `molclaw-file-transfer` to upload them to the service that will read them.
 
-### `calc_molecule_descriptors`
+### `calc_mol_hydrophobicity_descriptors`
 
 Compute molecular descriptors with RDKit.
 
 **Arguments**
 
 - `smiles_list` — List of SMILES.
-- `group` — Use `"hydrophobicity"` for LogP, molar refractivity.
 
 **Returns**
 
@@ -29,10 +28,10 @@ Unified envelope; metrics is a list aligned with input order; unparsable molecul
 
 ```python
 response = await client.session.call_tool(
-    "calc_molecule_descriptors",
+    "calc_mol_hydrophobicity_descriptors",
     arguments={
-        "smiles_list": smiles_list,
-        "group": "hydrophobicity"
+        "smiles_list": smiles_list
+
     }
 )
 result = client.parse_result(response)

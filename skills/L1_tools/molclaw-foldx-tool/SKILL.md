@@ -1,6 +1,6 @@
 ---
 name: molclaw-foldx-tool
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__foldx_tool`. FoldX protein stability and mutation analysis tool. Supports 8 modes: structure repair (RepairPDB), stability calculation (Stability), mutation ΔΔG (BuildModel), complex interface energy (AnalyseComplex), alanine scanning (AlaScan), position scanning (PositionScan), PSSM generation (Pssm), and per-residue energy decomposition (SequenceDetail). Covers fast empirical force-field evaluation between geometric analysis…"
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__foldx_repair_pdb`, `mcp__molclaw__foldx_stability`, `mcp__molclaw__foldx_build_model`, `mcp__molclaw__foldx_analyse_complex`, `mcp__molclaw__foldx_alascan`, `mcp__molclaw__foldx_position_scan`, `mcp__molclaw__foldx_pssm`, `mcp__molclaw__foldx_sequence_detail`. FoldX protein stability and mutation analysis tool. Supports 8 modes: structure repair (RepairPDB), stability calculation (Stability), mutation ΔΔG (BuildModel), complex interface energy (AnalyseComplex), alanine scanning (AlaScan), position scanning (PositionScan), PSSM generation (Pssm), and per-residue energy decomposition (SequenceDetail). Covers fast empirical force-field evaluation between geometric analysis…"
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -49,7 +49,7 @@ Use the tool name and arguments listed by your MCP client. Python examples use r
 
 ## Unified Tool Interface
 
-All 8 modes are accessed through a single tool `foldx_tool` with a `mode` parameter. The full parameter set is:
+The 8 FoldX modes are exposed as dedicated tools (`foldx_repair_pdb`, `foldx_stability`, `foldx_build_model`, `foldx_analyse_complex`, `foldx_alascan`, `foldx_position_scan`, `foldx_pssm`, `foldx_sequence_detail`). Call the specific tool name directly and do **not** pass a legacy `mode` parameter. Shared parameters across these tools:
 
 ```tex
 Run FoldX energy evaluation and mutation-scanning workflows for protein stability
@@ -102,8 +102,7 @@ Return:
 Optimizes side-chain rotamers and removes bad contacts against the FoldX energy function.
 
 ```python
-response = await client.session.call_tool("foldx_tool", arguments={
-    "mode": "repairpdb",
+response = await client.session.call_tool("foldx_repair_pdb", arguments={
     "pdb_path": prepared_pdb_path
 })
 result = client.parse_result(response)
@@ -117,8 +116,7 @@ Key outputs: `{stem}_Repair.pdb` (repaired structure), `{stem}_Repair.fxout` (en
 Computes total free energy of the protein structure. Lower (more negative) ΔG = more stable.
 
 ```python
-response = await client.session.call_tool("foldx_tool", arguments={
-    "mode": "stability",
+response = await client.session.call_tool("foldx_stability", arguments={
     "pdb_path": foldx_repaired_pdb_path
 })
 result = client.parse_result(response)
@@ -151,8 +149,7 @@ Common format errors:
 **Residue numbering (L3 Principle 17):** Use the PDB file's numbering, not UniProt or literature numbering. Translate before writing the mutant file.
 
 ```python
-response = await client.session.call_tool("foldx_tool", arguments={
-    "mode": "buildmodel",
+response = await client.session.call_tool("foldx_build_model", arguments={
     "pdb_path": foldx_repaired_pdb_path,
     "mutant_file": "/path/to/mutations.txt",
     "number_of_runs": 5
@@ -176,8 +173,7 @@ Computes interaction energy between two sides of a protein complex.
 - Trimer AB vs C → `chains="AB,C"`
 
 ```python
-response = await client.session.call_tool("foldx_tool", arguments={
-    "mode": "analysecomplex",
+response = await client.session.call_tool("foldx_analyse_complex", arguments={
     "pdb_path": foldx_repaired_complex_path,
     "chains": "A,B"   # MUST match actual PDB chain IDs
 })
@@ -194,8 +190,7 @@ Mutates each residue to alanine and computes ΔΔG. Two sub-modes:
 **Monomer mode (no chains):** Computes effect on protein folding stability only.
 
 ```python
-response = await client.session.call_tool("foldx_tool", arguments={
-    "mode": "alascan",
+response = await client.session.call_tool("foldx_alascan", arguments={
     "pdb_path": foldx_repaired_pdb_path
 })
 ```
@@ -203,8 +198,7 @@ response = await client.session.call_tool("foldx_tool", arguments={
 **Complex mode (with chains):** Computes effect on interface interaction energy. **This is the correct mode for interface hotspot identification.**
 
 ```python
-response = await client.session.call_tool("foldx_tool", arguments={
-    "mode": "alascan",
+response = await client.session.call_tool("foldx_alascan", arguments={
     "pdb_path": foldx_repaired_complex_path,
     "chains": "A,B"   # MUST match actual PDB chain IDs
 })
@@ -236,8 +230,7 @@ Common format errors:
 **Residue numbering (L3 Principle 17):** positions use the PDB file's numbering. Translate from task numbering before calling.
 
 ```python
-response = await client.session.call_tool("foldx_tool", arguments={
-    "mode": "positionscan",
+response = await client.session.call_tool("foldx_position_scan", arguments={
     "pdb_path": foldx_repaired_pdb_path,
     "positions": "RA32a,KA45a"
 })
@@ -251,8 +244,7 @@ Key output: `PS_{stem}_scanning_output.txt`.
 Combines position scanning with complex analysis. For each position, evaluates all 20 substitutions considering BOTH protein stability AND interface binding energy. **Requires both `chains` and `positions`.**
 
 ```python
-response = await client.session.call_tool("foldx_tool", arguments={
-    "mode": "pssm",
+response = await client.session.call_tool("foldx_pssm", arguments={
     "pdb_path": foldx_repaired_complex_path,
     "chains": "A,B",
     "positions": "RA32a,KA45a"
@@ -267,8 +259,7 @@ Key outputs: `PSSM_{stem}.txt` (scoring matrix), `PSSM_Clash_{stem}.txt` (steric
 Reports energy contribution of each residue broken down by van der Waals, hydrogen bonds, solvation, electrostatics, etc.
 
 ```python
-response = await client.session.call_tool("foldx_tool", arguments={
-    "mode": "sequencedetail",
+response = await client.session.call_tool("foldx_sequence_detail", arguments={
     "pdb_path": foldx_repaired_pdb_path
 })
 result = client.parse_result(response)
@@ -326,4 +317,4 @@ Key output: `SD_{stem}.fxout`.
 - **vs `molclaw-fix-pdb` (fix_pdb):** PDBFixer does topology repair (missing atoms, non-standard residues). FoldX RepairPDB does energy-based side-chain optimization. For FoldX workflows, apply BOTH: pdbfixer first, then FoldX repairpdb.
 - **vs `molclaw-mmpbsa-toolkit`:** MMPBSA uses MD simulation for precise ΔG (Tier 4, hours). FoldX provides fast empirical ΔG/ΔΔG (Tier 3, minutes). Use FoldX for screening/ranking, MMPBSA for final validation of top candidates.
 - **vs `molclaw-interaction-visualizer`:** interaction-visualizer analyzes geometric interactions (H-bonds, hydrophobic contacts, etc.). FoldX provides energy quantification. They are complementary — use interaction-visualizer for visual/geometric analysis, FoldX for energy-based ranking.
-- **vs `proteinmpnn_tool`:** ProteinMPNN designs sequences from structure (generative). FoldX evaluates mutations on existing sequences (evaluative). Use ProteinMPNN for design, FoldX BuildModel/PositionScan for evaluation and cross-validation.
+- **vs `proteinmpnn_design_sequence` / `proteinmpnn_score_sequence`:** ProteinMPNN designs sequences from structure (generative). FoldX evaluates mutations on existing sequences (evaluative). Use ProteinMPNN for design, FoldX BuildModel/PositionScan for evaluation and cross-validation.

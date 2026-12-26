@@ -1,6 +1,6 @@
 ---
 name: molclaw-visualize-protein
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__visualize_protein`. Render a server-side PDB protein structure as a PNG with the MolClaw MCP tool `visualize_protein`.\n"
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__visualize_protein`. Render a server-side PDB protein structure as a PNG with the MolClaw MCP tool `visualize_protein`.\n"
 license: MIT license
 metadata:
   skill-author: PJLab
@@ -18,7 +18,7 @@ protein structure from a PDB file.
 
 This tool renders the structure only. It does not repair a PDB or calculate
 protein–ligand interactions. Use `fix_pdb` before visualization when structural
-cleanup is required, and use `interaction_visualizer` for residue-level
+cleanup is required, and use `visualize_ligand_interactions` / `visualize_peptide_interactions` / `visualize_protein_interactions` for residue-level
 interaction analysis.
 
 ## Input

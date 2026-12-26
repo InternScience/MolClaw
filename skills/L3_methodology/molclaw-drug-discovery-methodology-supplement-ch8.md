@@ -44,7 +44,7 @@ Before the agent attempts any task not covered by an existing L2 workflow, or wh
 
 ### 23.1 Tool Capability Inventory
 
-The agent should maintain a functional understanding of its tool ecosystem organized by computational capability rather than by individual tool name. Use the linked [L1 tool references](../L1_tools/) and the current MCP tool list to verify the service, arguments, defaults, and output fields. The **Tool** and **Model** labels below refer to DrugSDA-Tool (`molclaw-scp`) and DrugSDA-Model (`molclaw-model`), respectively. Tool identifiers shown in backticks in the tables are raw names for direct MCP SDK sessions. In Claude use the server-qualified name exposed by the harness. Follow [L1 file transfer](../L1_tools/molclaw-file-transfer/SKILL.md) when a produced artifact must move between services, and record the new path returned by the destination.
+The agent should maintain a functional understanding of its tool ecosystem organized by computational capability rather than by individual tool name. Use the linked [L1 tool references](../L1_tools/) and the current MCP tool list to verify the service, arguments, defaults, and output fields. All 116 tools are served under the unified `molclaw` MCP namespace (`mcp__molclaw__<tool>`). Tool identifiers shown in backticks in the tables are raw names for direct MCP SDK sessions. In Claude use the server-qualified name exposed by the harness. Follow [L1 file transfer](../L1_tools/molclaw-file-transfer/SKILL.md) when a produced artifact must move between services, and record the new path returned by the destination.
 
 The capability categories are:
 
@@ -53,10 +53,10 @@ The capability categories are:
 | Structure acquisition | RCSB PDB, UniProt, AlphaFold DB, ESMFold, Chai-1 | Identifier/sequence → 3D structure |
 | Pocket detection | `detect_pockets_fpocket` (Tool), `pred_pocket_prank` (Model) | Protein structure → candidate binding site coordinates |
 | Small-molecule generation | REINVENT4, including `generate_molecules_denovo` and `optimize_molecule_mol2mol` (Tool), and LLM-guided design | Generation settings or seed/scaffold → candidate molecules |
-| Small-molecule docking | `dock_molecule` (QuickVina engine by default, Tool), `karmadock_tool` (Model) | Receptor + small molecule → binding pose + score |
-| Small-molecule interaction analysis | `interaction_visualizer` (single pose, Model; local CLI also bundled), `prolif_docking` (pose batches, Model), `prolif_md` (trajectories, Model) | Pose or trajectory → interaction table, fingerprint or visualization |
+| Small-molecule docking | `molecule_docking_quickvina_fullprocess` (GPU primary, Model), `dock_molecule_qvina2` / `dock_molecule_vina` / `dock_molecule_qvina_w` (CPU fallback, Tool), `karmadock_tool` (Model) | Receptor + small molecule → binding pose + score |
+| Small-molecule interaction analysis | `visualize_ligand_interactions` / `visualize_peptide_interactions` / `visualize_protein_interactions` (single pose, Model; local CLI also bundled), `prolif_docking` (pose batches, Model), `prolif_md` (trajectories, Model) | Pose or trajectory → interaction table, fingerprint or visualization |
 | Small-molecule affinity prediction and pose rescoring | `pred_binding_affinity_boltz2`, `equiscore_pipeline` (Model) | Protein sequence + SMILES → predicted affinity, or docked poses + receptor → EquiScore ranking |
-| Property computation | `calc_molecule_descriptors` (RDKit, eight `group` values), `predict_admet` (ADMET-AI), both on Tool | SMILES → descriptor groups or ADMET model estimates |
+| Property computation | `calc_mol_basic_descriptors` / `calc_mol_hydrophobicity_descriptors` / `calc_mol_hbond_descriptors` / `calc_mol_structure_complexity` / `calc_mol_topology_descriptors` / `calc_mol_drug_chemistry_descriptors` / `calc_mol_charge_descriptors` / `calc_mol_complexity_descriptors` (8 dedicated RDKit descriptor tools), `predict_admet` (ADMET-AI), both on Tool | SMILES → descriptor groups or ADMET model estimates |
 | Dynamics simulation | GROMACS, OpenMM, GoCa, OpenAWSEM | Structure → trajectory → ensemble |
 | Free energy | gmx_MMPBSA | Trajectory → ΔG decomposition |
 | Protein stability & mutation | FoldX (8 modes: RepairPDB, Stability, BuildModel, AlaScan, PositionScan, Pssm, AnalyseComplex, SequenceDetail) | Protein structure (± mutations) → ΔG, ΔΔG, interface energy, per-residue decomposition, PSSM |
@@ -69,21 +69,21 @@ The capability inventory (Section 23.1) describes what each tool does in isolati
 
 | Data Type | Produced By | Consumed By |
 |-----------|------------|-------------|
-| Clean receptor PDB | `fix_pdb` (Tool), see `fix_pdb_file_path` | Pocket detection, receptor conversion for small-molecule docking, MD (openmm), CG sim (goca, openawsem), Protein design (proteinmpnn), FoldX repair (foldx_tool repairpdb) |
-| FoldX-repaired PDB | foldx_tool (repairpdb) | foldx_tool (all other modes: stability, buildmodel, analysecomplex, alascan, positionscan, pssm, sequencedetail) |
-| Stability ΔG | foldx_tool (stability) | Mutation comparison (before/after), Design validation (L2-10 Scene E cross-check) |
-| Mutation ΔΔG | foldx_tool (buildmodel, positionscan) | Mutation ranking and selection (L2-10 Scene B), Thermostability design (L2-10 Scene F) |
-| Interface interaction energy | foldx_tool (analysecomplex) | Interface assessment (L2-06 fast path, L2-08 Module 2C), Binder validation (L2-09) |
-| AlaScan ΔΔG per-residue | foldx_tool (alascan with chains) | Hotspot identification, Peptide target_residues (L2-09 Step 2), Residue classification (L2-10 Scene F) |
-| PSSM matrix | foldx_tool (pssm) | Affinity maturation (L2-09 Round 2), Position tolerance analysis (L2-10) |
-| Pocket coordinates + box | fpocket or P2Rank | Define an appropriate region for the selected docking method. QuickVina takes three-element `center` and `size` arrays in Å |
+| Clean receptor PDB | `fix_pdb` (Tool), see `fix_pdb_file_path` | Pocket detection, receptor conversion for small-molecule docking, MD (openmm), CG sim (goca, openawsem), Protein design (proteinmpnn), FoldX repair (foldx_repair_pdb / foldx_stability / foldx_build_model / foldx_analyse_complex / foldx_alascan / foldx_position_scan / foldx_pssm / foldx_sequence_detail repairpdb) |
+| FoldX-repaired PDB | `foldx_repair_pdb` | `foldx_stability`, `foldx_build_model`, `foldx_analyse_complex`, `foldx_alascan`, `foldx_position_scan`, `foldx_pssm`, `foldx_sequence_detail` |
+| Stability ΔG | `foldx_stability` | Mutation comparison (before/after), Design validation (L2-10 Scene E cross-check) |
+| Mutation ΔΔG | `foldx_build_model`, `foldx_position_scan` | Mutation ranking and selection (L2-10 Scene B), Thermostability design (L2-10 Scene F) |
+| Interface interaction energy | `foldx_analyse_complex` | Interface assessment (L2-06 fast path, L2-08 Module 2C), Binder validation (L2-09) |
+| AlaScan ΔΔG per-residue | `foldx_alascan` (with `chains`) | Hotspot identification, Peptide target_residues (L2-09 Step 2), Residue classification (L2-10 Scene F) |
+| PSSM matrix | `foldx_pssm` | Affinity maturation (L2-09 Round 2), Position tolerance analysis (L2-10) |
+| Pocket coordinates + box | fpocket or P2Rank | Define an appropriate region for docking. GPU QuickVina takes scalar `pocket_center_x/y/z` and `pocket_size_x/y/z`; CPU `dock_molecule_qvina2` / `dock_molecule_vina` / `dock_molecule_qvina_w` takes three-element `center` and `size` arrays in Å |
 | Ligand SMILES | User input, REINVENT4, LLM design, `fetch_smiles_by_compound_name` (Tool) | Property calculation, similarity, SMILES editing, small-molecule affinity prediction, ligand conversion for docking |
-| Docked small-molecule pose (PDBQT/SDF) | `dock_molecule` (Tool), `karmadock_tool` (Model) | `interaction_visualizer` for one pose, `prolif_docking` for batches, EquiScore for rescoring |
+| Docked small-molecule pose (PDBQT/SDF) | `molecule_docking_quickvina_fullprocess` (Model), `dock_molecule_qvina2` / `dock_molecule_vina` / `dock_molecule_qvina_w` (Tool), `karmadock_tool` (Model) | `visualize_ligand_interactions` / `visualize_peptide_interactions` / `visualize_protein_interactions` for one pose, `prolif_docking` for batches, EquiScore for rescoring |
 | Small-molecule interaction fingerprint | Interaction visualizer or ProLIF according to input type | SAR reasoning (agent), selectivity comparison, optimization diagnosis |
-| Small-molecule interaction visualization and decision data | `interaction_visualizer` in `ligand` mode (Model) | L2 report assembly, L2-05 ligand-site diagnosis using the partner-site table |
+| Small-molecule interaction visualization and decision data | `visualize_ligand_interactions` (Model) | L2 report assembly, L2-05 ligand-site diagnosis using the partner-site table |
 | Docking score, rescoring value, or predicted affinity | QuickVina, EquiScore, or Boltz-2 respectively | Ranking, iterative optimization seed selection, convergence assessment. Keep the score type and units with each result |
 | ADMET profile | `predict_admet` (Tool) | Filtering, multi-objective optimization, and deterioration monitoring |
-| Physicochemical properties | `calc_molecule_descriptors` (Tool), with an explicit `group` for each needed RDKit category | Drug-likeness filtering, optimization diagnosis, constraint checking |
+| Physicochemical properties | `calc_mol_basic_descriptors` / `calc_mol_hydrophobicity_descriptors` / `calc_mol_hbond_descriptors` / `calc_mol_structure_complexity` / `calc_mol_topology_descriptors` / `calc_mol_drug_chemistry_descriptors` / `calc_mol_charge_descriptors` / `calc_mol_complexity_descriptors` (Tool, one dedicated tool per RDKit category) | Drug-likeness filtering, optimization diagnosis, constraint checking |
 | MD trajectory | openmm, gromacs | Free energy (gmx_mmpbsa), Interaction dynamics (prolif_md), Conformational analysis |
 | CG trajectory | goca, openawsem | Frame extraction → PULCHRA reconstruction |
 | All-atom ensemble (multiple PDBs) | PULCHRA from CG, openmm frames, bioemu | Per-conformation pocket detection, Ensemble docking, Conformational diversity analysis |
@@ -448,7 +448,7 @@ In addition to the Phase 0 proactive retrieval described above, the agent MUST c
 
 **(b) On REINVENT4 producing zero valid molecules:** This is a high-frequency failure mode documented in MolClaw benchmarking. Before switching to alternative generation strategies, check for any auto-generated L1 skill whose `Tools Involved` includes `optimize_molecule_mol2mol` or related REINVENT tool names.
 
-**(c) On a small-molecule ProLIF analysis failing with valence, indexing, or parsing errors:** For one static pose, use the Model tool `interaction_visualizer` in `ligand` mode or its bundled local CLI. For a pose batch or trajectory, use an appropriate batch or trajectory method and check for known input-format workarounds. With `prolif_docking`, PDBQT input requires `template_smiles`. Record any reduction in analysis scope.
+**(c) On a small-molecule ProLIF analysis failing with valence, indexing, or parsing errors:** For one static pose, use the Model tool `visualize_ligand_interactions` or its bundled local CLI. For a pose batch or trajectory, use an appropriate batch or trajectory method and check for known input-format workarounds. With `prolif_docking`, PDBQT input requires `template_smiles`. Record any reduction in analysis scope.
 
 **(d) On any docking tool returning all-positive or all-identical scores:** Check for auto-generated skills documenting receptor preparation issues or docking box configuration patterns for specific protein families.
 
@@ -539,7 +539,7 @@ The agent should maintain a mental model (and, when executing multi-task session
 | Binding free energy estimation | MM-PBSA (gmx_MMPBSA) | Medium | Relative comparison within same target | Requires ≥10 ns MD trajectory; entropy underestimated |
 | Binding free energy (high precision) | FEP | **NOT AVAILABLE** | — | Would require deployment of FEP software |
 | Interaction identification (batch/trajectory) | ProLIF, PLIP | Medium–High | Batch docking fingerprint comparison, MD trajectory interaction dynamics, protein-protein trajectory profiling | ProLIF fails on non-standard atom types; distance-based, not energy-based; requires SCP server |
-| Small-molecule interaction identification and visualization (single structure) | `interaction_visualizer` (Model; local CLI also bundled) | Medium–High | Geometric interaction categories, 2D ligand diagram, PyMOL views, residue annotations, and decision data | Designed for one static structure. Strength hints are qualitative. Optional images require RDKit or PyMOL |
+| Small-molecule interaction identification and visualization (single structure) | `visualize_ligand_interactions` / `visualize_peptide_interactions` / `visualize_protein_interactions` (Model; local CLI also bundled) | Medium–High | Geometric interaction categories, 2D ligand diagram, PyMOL views, residue annotations, and decision data | Designed for one static structure. Strength hints are qualitative. Optional images require RDKit or PyMOL |
 | Conformational sampling | OpenAWSEM, GoCa, OpenMM | Medium | Identify flexible regions, transient states | Sampling is incomplete; rare events may be missed |
 | Drug-likeness assessment | RDKit QED, Lipinski | High (deterministic) | Rule-based filtering | Rules are guidelines, not guarantees of drugability |
 | ADMET prediction | ADMET-AI | Low–Medium (statistical) | Early-stage triage of compound libraries | Probabilistic; confidence varies by endpoint |

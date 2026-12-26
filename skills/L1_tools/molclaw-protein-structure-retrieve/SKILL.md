@@ -1,6 +1,6 @@
 ---
 name: molclaw-protein-structure-retrieve
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__fetch_protein_structure_by_gene`, `mcp__molclaw-scp__fetch_protein_structure_by_pdb`, `mcp__molclaw-scp__fetch_protein_structure_by_uniprot`. Retrieve and download a protein structure file (.pdb or .cif) using a gene name, UniProt ID, or PDB ID."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__fetch_protein_structure_by_gene`, `mcp__molclaw__fetch_protein_structure_by_pdb`, `mcp__molclaw__fetch_protein_structure_by_uniprot`. Retrieve and download a protein structure file (.pdb or .cif) using a gene name, UniProt ID, or PDB ID."
 license: MIT license
 metadata:
     skill-author: PJLab

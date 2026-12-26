@@ -1,6 +1,6 @@
 ---
 name: molclaw-p2rank
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__pred_pocket_prank`. Use P2Rank to locate binding pockets in the input protein. Unless specified by the user, prioritize using fpocket."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__pred_pocket_prank`. Use P2Rank to locate binding pockets in the input protein. Unless specified by the user, prioritize using fpocket."
 license: MIT license
 metadata:
     skill-author: PJLab

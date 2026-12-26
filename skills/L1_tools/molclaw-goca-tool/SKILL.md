@@ -1,6 +1,6 @@
 ---
 name: molclaw-goca-tool
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__goca_pipeline`. Run GoCa coarse-grained protein MD pipeline and collect key simulation artifacts from a unified run directory."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__goca_setup`, `mcp__molclaw__goca_full_md`. Run GoCa coarse-grained protein MD pipeline and collect key simulation artifacts from a unified run directory."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -18,7 +18,9 @@ Use the tool name and arguments listed by your MCP client. Python examples use r
 ## Usage
 
 ### 1. GoCa Pipeline
-**Tool** `goca_pipeline`
+**Tools** `goca_setup`, `goca_full_md`
+
+> Note: Call the specific tool name directly; the legacy dispatch parameter (`full_md`) is encoded in the tool name and must NOT be passed as an argument.
 
 ```text
 Runs GoCa coarse-grained setup and optional full MD workflow for protein structure relaxation and trajectory generation.
@@ -48,10 +50,9 @@ Return:
 
 ```python
 response = await client.session.call_tool(
-    "goca_pipeline",
+    "goca_full_md",
     arguments={
         "protein_pdb": "/path/to/input.pdb",
-        "full_md": True,
         "md_time": 1000.0,
         "temperature": 45.0,
         "gpu_ids": None,

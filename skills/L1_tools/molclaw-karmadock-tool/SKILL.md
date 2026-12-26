@@ -1,6 +1,6 @@
 ---
 name: molclaw-karmadock-tool
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__karmadock_tool`. Run KarmaDock graph generation and virtual screening to produce ranked ligand poses and summary metrics."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__karmadock_tool`. Run KarmaDock graph generation and virtual screening to produce ranked ligand poses and summary metrics."
 license: MIT license
 metadata:
     skill-author: PJLab

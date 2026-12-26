@@ -1,6 +1,6 @@
 ---
 name: molclaw-protein-openmm
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__openmm_extract_frames`, `mcp__molclaw-model__protein_openmm_md`. Run OpenMM protein MD and extract evenly spaced trajectory frames for downstream structural analysis."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__openmm_extract_frames`, `mcp__molclaw__protein_openmm_setup`, `mcp__molclaw__protein_openmm_setup / mcp__molclaw__protein_openmm_md_run_run`. Run OpenMM protein MD and extract evenly spaced trajectory frames for downstream structural analysis."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -15,7 +15,9 @@ Use the tool name and arguments listed by your MCP client. Python examples use r
 ## Usage
 
 ### 1. Protein OpenMM MD
-**Tool** `protein_openmm_md`
+**Tools** `protein_openmm_setup`, `protein_openmm_md_run`
+
+> Note: Call the specific tool name directly; the legacy dispatch parameter (`full_md`) is encoded in the tool name and must NOT be passed as an argument.
 
 ```text
 Run OpenMM protein MD simulation (explicit or implicit solvent) and return run directory plus key artifacts.
@@ -31,7 +33,7 @@ Args:
 Return:
     status (str): 'success' or 'error'
     msg (str): Human-readable summary or error message
-    command (str): The invoked command ('protein_openmm_md')
+    command (str): The invoked command ('protein_openmm_setup', 'protein_openmm_md_run')
     run_dir (str|None): Path to the finalized run directory under tool_result/openmm_md_result
     work_dir (str|None): Same as run_dir (for compatibility)
     trajectory_path (str|None): Path to 'md_traj.dcd' if production run completed
@@ -47,7 +49,7 @@ Return:
 
 ```python
 response = await client.session.call_tool(
-    "protein_openmm_md",
+    "protein_openmm_md_run",
     arguments={
         "protein_pdb": "/path/to/input.pdb",
         "solvent_type": "implicit",
@@ -56,7 +58,7 @@ response = await client.session.call_tool(
         "force_field": "amber14",
         "md_time": 1000.0,
         "platform": "CUDA",
-        "full_md": True
+
     }
 )
 result = client.parse_result(response)
@@ -156,7 +158,7 @@ key_output = result["frame_files"]
 
 ### 3. End-to-End Collaboration Workflow
 Use the two tools in sequence via API calls:
-1. Call *protein_openmm_md* to generate MD outputs and get `work_dir`.
+1. Call `protein_openmm_setup` / `protein_openmm_md_run` to generate MD outputs and get `work_dir`.
 2. Pass that `work_dir` into *openmm_extract_frames* to extract evenly spaced PDB frames.
 
 ```python
@@ -166,13 +168,13 @@ if not await client.connect():
     return
 
 md_resp = await client.session.call_tool(
-    "protein_openmm_md",
+    "protein_openmm_md_run",
     arguments={
         "protein_pdb": "/path/to/input.pdb",
         "solvent_type": "implicit",
         "gb_model": "OBC2",
         "md_time": 1000.0,
-        "full_md": True
+
     }
 )
 md_result = client.parse_result(md_resp)

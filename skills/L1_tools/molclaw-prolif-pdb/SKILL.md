@@ -24,7 +24,7 @@ Analyze interaction fingerprints from one static protein-ligand complex structur
 ## Input Source Mapping
 | Parameter | Source Guidance |
 |-----------|-----------------|
-| `structure_path` | Can come from PDB retrieval tools, best docking poses, MD frame extraction (e.g., `openmm_extract_frames`), or complex preparation tools (e.g., `prepare_complex`) outputting complex PDB files |
+| `structure_path` | Can come from PDB retrieval tools, best docking poses, MD frame extraction (e.g., `openmm_extract_frames`), or complex preparation tools (e.g., `prepare_complex_setup` / `prepare_complex_md`) outputting complex PDB files |
 | `ligand_selection` | User-defined ligand selection string that matches ligand identifiers in the structure file |
 | `protein_selection` | Defaults to `protein`; can be customized to limit the analyzed region |
 

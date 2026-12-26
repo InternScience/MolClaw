@@ -1,6 +1,6 @@
 ---
 name: molclaw-proteinmpnn-tool
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__proteinmpnn_tool`. Design or score protein sequences from PDB structures using a ProteinMPNN workflow wrapper."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__proteinmpnn_design_sequence`, `mcp__molclaw__proteinmpnn_score_sequence`. Design or score protein sequences from PDB structures using a ProteinMPNN workflow wrapper."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -15,7 +15,9 @@ Use the tool name and arguments listed by your MCP client. Python examples use r
 ## Usage
 
 ### 1. Protein Sequence Design and Scoring
-**Tool** `proteinmpnn_tool`
+**Tools** `proteinmpnn_design_sequence`, `proteinmpnn_score_sequence`
+
+> Note: Call the specific tool name directly; the legacy dispatch parameter (`score_only`) is encoded in the tool name and must NOT be passed as an argument.
 
 ```text
 Run ProteinMPNN sequence design or scoring from protein structures with optional interface constraints and amino-acid controls.
@@ -56,7 +58,7 @@ Return:
 
 ```python
 response = await client.session.call_tool(
-    "proteinmpnn_tool",
+    "proteinmpnn_design_sequence",
     arguments={
         "pdb_input": "/path/to/input.pdb",
         "num_seq": 8,

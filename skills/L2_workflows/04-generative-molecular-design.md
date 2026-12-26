@@ -49,14 +49,14 @@ No hard dependency. Commonly combined with: Skill 3 (property filtering of gener
 | Has a starting molecule, wants variants | **Mode B: Mol-to-mol** | `optimize_molecule_mol2mol` (call sequentially for multiple seeds) |
 | Has a core scaffold with marked R-groups `[*:1]` | **Mode C: R-group sampling** | `generate_rgroup_by_scaffold` or `generate_rgroup_by_scaffold_name` (12 predefined scaffolds) |
 | Has two fragment warheads, needs a linker | **Mode D: Linker** | `generate_linker_by_warheads` or `generate_linker_by_warhead_pair_name` (9 predefined pairs) |
-| Needs peptide sequences | **Mode E: Peptide** | `generate_peptide_by_peptide`, `generate_peptide_by_template` (10 templates), or `get_pepinvent_info` (query options) |
-| Has a starting molecule + explicit property targets (QED, MW, LogP, TPSA ranges) | **Mode F: Mol-to-mol + property filtering** | `optimize_molecule_mol2mol` → filter with `calc_molecule_descriptors` (group="drug_chemistry") and `predict_admet` |
+| Needs peptide sequences | **Mode E: Peptide** | `generate_peptide_by_peptide`, `generate_peptide_by_template` (10 templates), or `get_pepinvent_templates` / `get_pepinvent_amino_acids` (query options) |
+| Has a starting molecule + explicit property targets (QED, MW, LogP, TPSA ranges) | **Mode F: Mol-to-mol + property filtering** | `optimize_molecule_mol2mol` → filter with `calc_mol_drug_chemistry_descriptors` and `predict_admet` |
 
 ### Mode F: Property-Targeted Generation via Sampling + Filtering
 
 When the user has explicit property targets but no RL optimization tool is available, the recommended approach is:
 1. Generate a large set of candidates using `optimize_molecule_mol2mol` with `n=50-100` and appropriate `prior_type`
-2. Filter candidates using `calc_molecule_descriptors` (group="drug_chemistry") (QED, Lipinski) and `predict_admet` for property compliance
+2. Filter candidates using `calc_mol_drug_chemistry_descriptors` (QED, Lipinski) and `predict_admet` for property compliance
 3. Rank and select the best candidates meeting all constraints
 
 ### Mode B: `prior_type` Selection Guide
@@ -262,7 +262,7 @@ Final report must include an **optimization trajectory table** showing how the b
 | Property targets not met after filtering | Sampling generates random molecules, post-filtering is lossy | Use Mode F: increase `n` in `optimize_molecule_mol2mol` (e.g., n=100-200) to get more candidates for filtering |
 | Multiple seeds need derivatives simultaneously | Sequential mol2mol calls are slow | Call `optimize_molecule_mol2mol` sequentially for each seed molecule |
 | User says a scaffold name (e.g., "pyrimidine") without providing SMILES | User expects predefined scaffold support | Use `generate_rgroup_by_scaffold_name` or `generate_linker_by_warhead_pair_name` |
-| Need to know available peptide templates | Agent unsure which templates exist | Call `get_pepinvent_info('templates')` before peptide generation |
+| Need to know available peptide templates | Agent unsure which templates exist | Call `get_pepinvent_templates` before peptide generation |
 
 ## Quality Gates (Active Checkpoints)
 

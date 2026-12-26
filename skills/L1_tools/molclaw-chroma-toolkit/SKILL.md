@@ -1,6 +1,6 @@
 ---
 name: molclaw-chroma-toolkit
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__chroma_complex`, `mcp__molclaw-model__chroma_monomer`, `mcp__molclaw-model__chroma_symmetry`. Chroma toolkit skill covering chroma_monomer for single-chain generation, chroma_complex for multi-chain assembly generation, and chroma_symmetry for symmetry-constrained protein design."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__chroma_complex`, `mcp__molclaw__chroma_monomer`, `mcp__molclaw__chroma_symmetry`. Chroma toolkit skill covering chroma_monomer for single-chain generation, chroma_complex for multi-chain assembly generation, and chroma_symmetry for symmetry-constrained protein design."
 license: MIT license
 metadata:
     skill-author: PJLab

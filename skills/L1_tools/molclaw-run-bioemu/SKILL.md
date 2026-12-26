@@ -1,6 +1,6 @@
 ---
 name: molclaw-run-bioemu
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-model__extract_bioemu_structures`, `mcp__molclaw-model__run_bioemu`. Run BioEmu sequence sampling and extract ensemble structures for downstream conformation analysis."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__extract_bioemu_structures`, `mcp__molclaw__run_bioemu`. Run BioEmu sequence sampling and extract ensemble structures for downstream conformation analysis."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -192,3 +192,8 @@ key_output = extract_result["files"]
 
 await client.disconnect() 
 ```
+
+## Input & Filtering Notes
+- `sequence`: accepts inline 20-standard-AA sequences of any length (raw sequences >=200 aa are automatically staged to FASTA by the gateway) or a FASTA `molclaw://` Artifact URI. Non-standard letters (`X`, `B`, `Z`, `J`, `O`, `U`, `*`) are rejected with `invalid_arguments`.
+- `num_samples`: must be an integer `>= 1`.
+- Physical filtering (`filter_samples=True`) is enabled by default, so `num_samples_obtained` may be smaller than `num_samples`. If 0 conformations pass physical filtering, the call fails with `error_code=bioemu_all_samples_unphysical` rather than returning unphysical structures.

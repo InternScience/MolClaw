@@ -1,12 +1,12 @@
 ---
 name: reference_prepare_protein_md
-description: Tool reference for the MCP `prepare_protein_md` call powering the protein-protein workflow.
+description: Tool reference for the MCP `prepare_protein_setup` / `prepare_protein_md_run` call powering the protein-protein workflow.
 license: MIT license
 metadata:
     skill-author: PJLab
 ---
 
-# prepare_protein_md Reference
+# prepare_protein_setup / prepare_protein_md_run Reference
 
 ## Usage
 
@@ -34,14 +34,13 @@ Return:
 - `npt_time` (float): Effective NPT time.
 - `files` (List[str]): Files generated in `run_dir` (e.g., em.gro, md.tpr, md.xtc, topol.top).
 
-### 2. How to use tool `prepare_protein_md`
+### 2. How to use tool `prepare_protein_setup` / `prepare_protein_md_run`
 
 ```python
 response = await client.session.call_tool(
-    "prepare_protein_md",
+    "prepare_protein_md_run",
     arguments={
         "protein_pdb": "protein_protein_complex_fixed.pdb",
-        "full_md": True,
         "md_time": 100000.0,
         "temperature": 300.0,
         "nvt_time": 100.0,

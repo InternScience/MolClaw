@@ -1,6 +1,6 @@
 ---
 name: molclaw-compound-retrieve
-description: "Use when calling these MolClaw MCP tools: `mcp__molclaw-scp__fetch_smiles_by_compound_name`. Retrieve SMILES strings by compound name using PubChem with an NCI resolver fallback."
+description: "Use when calling these MolClaw MCP tools: `mcp__molclaw__fetch_smiles_by_compound_name`. Retrieve SMILES strings by compound name using PubChem with an NCI resolver fallback."
 license: MIT license
 metadata:
     skill-author: PJLab
@@ -39,4 +39,4 @@ retrieve_smiles = result["retrieve_smiles"]
 
 ## Related service tools
 
-- `mcp__molclaw-scp__convert_smiles_to_smi` — Save each SMILES in a list as a .smi file (Open Babel).
+- `mcp__molclaw__convert_smiles_to_smi` — Save each SMILES in a list as a .smi file (Open Babel).

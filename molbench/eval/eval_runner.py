@@ -20,6 +20,13 @@ def _ensure_eval_path(eval_root: str) -> None:
     if not eval_root:
         return
     abs_root = os.path.abspath(eval_root)
+    expected_pkg_dir = os.path.join(abs_root, "eval")
+    existing = sys.modules.get("eval")
+    if existing is not None:
+        existing_paths = [os.path.abspath(p) for p in getattr(existing, "__path__", [])]
+        if expected_pkg_dir not in existing_paths:
+            for mod_name in [k for k in list(sys.modules) if k == "eval" or k.startswith("eval.")]:
+                sys.modules.pop(mod_name, None)
     if abs_root in sys.path:
         # move to front so official eval wins over project's eval package
         sys.path.remove(abs_root)
@@ -103,7 +110,10 @@ def _get_predicted_ranking(raw_results: Any) -> List[str]:
 
 
 def _build_rank_map(candidates: Sequence[str]) -> Dict[str, int]:
-    return {candidate: idx + 1 for idx, candidate in enumerate(candidates)}
+    rank_map: Dict[str, int] = {}
+    for idx, candidate in enumerate(candidates):
+        rank_map.setdefault(candidate, idx + 1)
+    return rank_map
 
 
 def _best_candidate_rank(top3: Sequence[str], rank_map: Dict[str, int], fallback: int) -> int:
@@ -124,7 +134,7 @@ def _compute_molbench_vs_metrics(entry: Dict[str, Any]) -> Dict[str, float]:
     gt_top3 = answers[:3]
     candidates = _get_candidates_for_entry(entry)
     raw_results = entry.get("json_results") or {}
-    predicted_ranking = _get_predicted_ranking(raw_results)
+    predicted_ranking = list(dict.fromkeys(_get_predicted_ranking(raw_results)))
     predicted_rank_map = _build_rank_map(predicted_ranking)
 
     top3_candidates = predicted_ranking[:3]
@@ -672,16 +682,31 @@ class ACNetCuratedEval(BaseEval):
             scores: List[int] = []
             valid_flags: List[int] = []
             for p in pred_list:
-                gt = p.get("gt") or ""
+                gt = str(p.get("gt") or "").strip()
                 jr = p.get("json_results") if isinstance(p, dict) else None
+                if isinstance(jr, str):
+                    try:
+                        jr = json.loads(jr)
+                    except Exception:
+                        jr = None
                 pred = ""
                 if isinstance(jr, dict):
-                    pred = jr.get("output") or ""
-                # 预测是否等于候选中的任意一个（至少选对对象）
-                s1 = p.get("s1") or ""
-                s2 = p.get("s2") or ""
-                is_valid_choice = 1 if pred in (s1, s2) else 0
-                is_correct = 1 if pred == gt else 0
+                    pred = str(jr.get("output") or "").strip()
+                # Check whether prediction matches one of the two candidate molecules.
+                s1 = str(p.get("s1") or "").strip()
+                s2 = str(p.get("s2") or "").strip()
+                if not s1 or not s2:
+                    uq = str(p.get("user_query") or "")
+                    import re as _re
+                    m_a = _re.search(r"Molecule\s+A:\s*([^\s\n]+)", uq)
+                    m_b = _re.search(r"Molecule\s+B:\s*([^\s\n]+)", uq)
+                    if m_a and not s1:
+                        s1 = m_a.group(1).strip()
+                    if m_b and not s2:
+                        s2 = m_b.group(1).strip()
+                valid_choices = {c for c in (s1, s2, gt) if c}
+                is_valid_choice = 1 if (pred and pred in valid_choices) else 0
+                is_correct = 1 if (pred and pred == gt) else 0
                 scores.append(is_correct)
                 valid_flags.append(is_valid_choice)
                 if isinstance(p, dict):
@@ -877,6 +902,13 @@ class RdkitBenchEval(BaseEval):
             for p in pred_list:
                 gt = _normalize_answer_lines(p.get("gt") or "")
                 jr = p.get("json_results") or {}
+                if isinstance(jr, str):
+                    try:
+                        jr = json.loads(jr)
+                    except Exception:
+                        jr = {}
+                if not isinstance(jr, dict):
+                    jr = {}
                 pred = _normalize_answer_lines((jr.get("output") or ""))
                 hit = 1.0 if pred == gt else 0.0
                 acc_sum += hit

@@ -52,9 +52,9 @@ Upon receiving any drug discovery task, complete the following analysis before i
 
 The core logic of drug discovery is a funnel — progressively narrowing a large pool of candidates to a small set of high-quality hits. Each tier uses more accurate but more expensive methods. The recommended general tiering strategy is as follows.
 
-**Tier 1 (seconds per molecule): physicochemical property and drug-likeness filtering.** Use the RDKit descriptor suite and drug-likeness tools to eliminate obviously unqualified molecules. The current descriptor tool, `mcp__molclaw-scp__calc_molecule_descriptors`, takes `smiles_list` and a `group`. Pass the intended group explicitly. The default, `basic`, returns only basic properties. Check each input-aligned result for an error before counting the molecule. Use `mcp__molclaw-scp__predict_admet` for ADMET-AI estimates, with either `smiles_list` or a Tool-side `smiles_file`. Typical elimination rate: 20–40%.
+**Tier 1 (seconds per molecule): physicochemical property and drug-likeness filtering.** Use the RDKit descriptor suite and drug-likeness tools to eliminate obviously unqualified molecules. The current descriptor tool, `mcp__molclaw__calc_mol_basic_descriptors` / `mcp__molclaw__calc_mol_hydrophobicity_descriptors` / `mcp__molclaw__calc_mol_hbond_descriptors` / `mcp__molclaw__calc_mol_structure_complexity` / `mcp__molclaw__calc_mol_topology_descriptors` / `mcp__molclaw__calc_mol_drug_chemistry_descriptors` / `mcp__molclaw__calc_mol_charge_descriptors` / `mcp__molclaw__calc_mol_complexity_descriptors`, takes `smiles_list` and a `group`. Pass the intended group explicitly. The default, `basic`, returns only basic properties. Check each input-aligned result for an error before counting the molecule. Use `mcp__molclaw__predict_admet` for ADMET-AI estimates, with either `smiles_list` or a Tool-side `smiles_file`. Typical elimination rate: 20–40%.
 
-**Tier 2 (seconds to minutes per molecule): docking assessment.** Use QuickVina or KarmaDock to evaluate geometric complementarity with the target. Note that docking scores are ranking tools, not absolute affinities. Docking box dimensions must be at least 25 Å per axis (see Chapter 5, Principle 18).
+**Tier 2 (seconds to minutes per molecule): docking assessment.** Use QuickVina or KarmaDock to evaluate geometric complementarity with the target. For QuickVina, prefer GPU `molecule_docking_quickvina_fullprocess` and fall back to CPU `dock_molecule_qvina2` / `dock_molecule_vina` / `dock_molecule_qvina_w` if the GPU route is unavailable or fails. Note that docking scores are ranking tools, not absolute affinities. Docking box dimensions must be at least 25 Å per axis (see Chapter 5, Principle 18).
 
 **Tier 3 (minutes per molecule): multi-dimensional rescoring.** Use at least two of EquiScore rescoring, interaction analysis (interaction-visualizer preferred; ProLIF for batch/trajectory), and Boltz-2 affinity prediction to cross-validate docking results. Candidates ranked consistently across methods are more trustworthy.
 
@@ -215,7 +215,7 @@ All quantitative results in the report MUST originate from actual tool computati
 
 **Level 1 (highest authority): Direct tool computation.** The primary tool computes the required value (e.g., QuickVina for docking score, ADMET-AI for CYP inhibition). Always prefer this.
 
-**Level 2: Alternative tool computation.** If the primary tool fails, try a deployed backup tool (e.g., KarmaDock instead of QuickVina).
+**Level 2: Alternative tool computation.** If the primary tool fails, try a deployed backup route or tool (e.g., CPU `dock_molecule_qvina2` / `dock_molecule_vina` / `dock_molecule_qvina_w` after GPU QuickVina fails, then KarmaDock if both Vina-family routes fail).
 
 **Level 3: Approximate or indirect computation.** If no tool directly computes the required value, consider whether an approximate computational method exists (e.g., LogP as a rough proxy for solubility trends; number of rotatable bonds as a proxy for conformational flexibility).
 
@@ -250,7 +250,7 @@ Keep every intermediate and final molecular structure file in the local workspac
 
 | Tool Category | Specific Tools | Structure Output Fields to Download |
 |--------------|----------------|-------------------------------------|
-| Molecular docking | QuickVina (Tool), KarmaDock (Model) | QuickVina `output_file` (PDBQT), KarmaDock `key_files.pose_sdf_files` relative to `output_dir` |
+| Molecular docking | GPU QuickVina (Model), CPU QuickVina/Vina (Tool), KarmaDock (Model) | GPU QuickVina `docking_file` (PDBQT), CPU `dock_molecule_qvina2` / `dock_molecule_vina` `output_file` (PDBQT), KarmaDock `key_files.pose_sdf_files` relative to `output_dir` |
 | Small-molecule affinity prediction | Boltz-2 (Model) | `complex_cif_file` (protein–ligand complex CIF) |
 | Protein structure prediction | ESMFold | Predicted PDB file |
 | Complex structure prediction | Chai-1 | Predicted complex PDB/CIF files |
@@ -265,8 +265,8 @@ Keep every intermediate and final molecular structure file in the local workspac
 **Implementation protocol for returned artifact paths.**
 
 1. Read the tool result and check its status. Use its documented file fields. Resolve relative members of `key_files` against the returned `output_dir` when the tool documents those members as relative. Record the producing service and remote path.
-2. For DrugSDA-Model, call `mcp__molclaw-model__download_file_from_server_scp` with the Model-side `file_path`, then GET the returned `download_url` as bytes. The HTTP gateway limit is 8 MiB per GET response.
-3. For DrugSDA-Tool, call `mcp__molclaw-scp__download_file_from_server` with a Tool-readable `file_path`. Supply a workspace `local_file_path` when the client advertises it. With a direct MCP SDK, decode the returned `base64_string` into the local file. The raw SDK names omit the `mcp__molclaw-…__` prefix and require the session for the owning service.
+2. For DrugSDA-Model, call `mcp__molclaw__download_file_from_server_scp` with the Model-side `file_path`, then GET the returned `download_url` as bytes. The HTTP gateway limit is 8 MiB per GET response.
+3. For DrugSDA-Tool, call `mcp__molclaw__download_file_from_server` with a Tool-readable `file_path`. Supply a workspace `local_file_path` when the client advertises it. With a direct MCP SDK, decode the returned `base64_string` into the local file. The raw SDK names omit the `mcp__molclaw-…__` prefix and require the session for the owning service.
 4. Check that the local file exists and is nonempty before recording it in the file inventory. For a downstream call on the other service, upload those bytes to the destination and use the destination’s returned `save_file`.
 
 **A tool call is NOT considered complete until its structure output files have been successfully downloaded and verified.** Do not proceed to the next pipeline step with undownloaded structure files.
@@ -284,7 +284,7 @@ Every image file generated during execution must be downloaded using the same fi
 | Analysis Type | Tool/Step | Expected Image Output |
 |--------------|-----------|----------------------|
 | Interaction fingerprint analysis (batch/trajectory) | ProLIF | Plots produced from fingerprint or frequency tables, where applicable |
-| Small-molecule interaction analysis and visualization (local CLI also bundled) | `mcp__molclaw-model__interaction_visualizer` | Collect the reported images in `key_files`, which can include a 2D ligand diagram, residue bar plot, and PyMOL views |
+| Small-molecule interaction analysis and visualization (local CLI also bundled) | `mcp__molclaw__visualize_ligand_interactions` / `mcp__molclaw__visualize_peptide_interactions` / `mcp__molclaw__visualize_protein_interactions` | Collect the reported images in `key_files`, which can include a 2D ligand diagram, residue bar plot, and PyMOL views |
 | MD trajectory analysis | GROMACS/OpenMM analysis | RMSD plot, RMSF plot, contact persistence |
 | Energy decomposition | gmx_MMPBSA analysis | Per-residue energy contribution plot |
 | Structure quality assessment | ESMFold/Chai-1 | pLDDT coloring, confidence maps |
@@ -370,7 +370,7 @@ Boltz-2 input starts at UniProt residue 669, so Boltz-2_internal = UniProt − 6
 
 **Concrete implementation: `residue_mapper` MCP tool**
 
-The DrugSDA-Model tool `mcp__molclaw-model__residue_mapper` automates the mapping protocol. Use its raw name, `residue_mapper`, when calling from a Model-side SDK session. Resolve the input path on Model before invoking the tool. It supports arithmetic mapping for predicted structures when `input_seq_start` is known, DBREF-based mapping for RCSB PDB files, and sequence alignment as fallback.
+The DrugSDA-Model tool `mcp__molclaw__residue_mapper` automates the mapping protocol. Use its raw name, `residue_mapper`, when calling from a Model-side SDK session. Resolve the input path on Model before invoking the tool. It supports arithmetic mapping for predicted structures when `input_seq_start` is known, DBREF-based mapping for RCSB PDB files, and sequence alignment as fallback.
 
 Typical invocations the agent should use:
 
@@ -399,23 +399,24 @@ mapping_result = client.parse_result(response)
 
 Read `mapping_file` and optional `query_results` from the result. Resolve the mapping path against `output_dir` if the returned path is relative. Verify the chain and amino-acid identity, record unmapped positions, and collect the mapping artifact with the run.
 
-**Tool-level offset support: `interaction_visualizer`.** In ligand mode, the Model tool accepts `resid_offset` as UniProt residue number minus PDB residue number. Use this calculation when the relevant chain has a verified constant offset. For insertions, gaps, or differing offsets by chain, translate the reported residue identifiers with the explicit mapping table.
+**Tool-level offset support: `visualize_ligand_interactions` / `visualize_peptide_interactions` / `visualize_protein_interactions`.** In ligand mode, the Model tool accepts `resid_offset` as UniProt residue number minus PDB residue number. Use this calculation when the relevant chain has a verified constant offset. For insertions, gaps, or differing offsets by chain, translate the reported residue identifiers with the explicit mapping table.
 
 ### Principle 18: Docking Parameter Safeguards
 
 For all grid-based molecular docking methods (QuickVina, AutoDock Vina, and analogous tools), the following hard parameter constraints apply.
 
-**Minimum docking box size: 25 Å per dimension.** For QuickVina on Tool, pass the three pocket center coordinates as `center` and the three box lengths in Å as `size` to `mcp__molclaw-scp__dock_molecule`. The `center_x/y/z` and `size_x/y/z` values are pocket output fields. Clamp each length to at least 25.0 Å when forming `size`. A docking box that is too small will clip the ligand search space, miss valid binding poses, or cause the docking engine to return errors or abnormally positive scores.
+**Minimum docking box size: 25 Å per dimension.** Prefer `mcp__molclaw__molecule_docking_quickvina_fullprocess`, passing the pocket as scalar `pocket_center_x/y/z` and `pocket_size_x/y/z` fields with a Model-side receptor PDB and ligand SMILES. The GPU backend limits each box axis to 47.625 Å. If the GPU route is unavailable or fails, use `mcp__molclaw__dock_molecule_qvina2 / mcp__molclaw__dock_molecule_vina / mcp__molclaw__dock_molecule_qvina_w_qvina2` / `mcp__molclaw__dock_molecule_qvina2 / mcp__molclaw__dock_molecule_vina / mcp__molclaw__dock_molecule_qvina_w_vina` / `mcp__molclaw__dock_molecule_qvina2 / mcp__molclaw__dock_molecule_vina / mcp__molclaw__dock_molecule_qvina_w_qvina_w` with Tool-side receptor/ligand PDBQT files and three-element `center` and `size` arrays. Clamp each length to at least 25.0 Å. A docking box that is too small will clip the ligand search space, miss valid binding poses, or cause the docking engine to return errors or abnormally positive scores.
 
 **Progressive box enlargement on failure.** If docking returns an error, a positive affinity score, or no valid pose, do NOT immediately declare failure. Retry with progressively larger boxes:
 
 | Attempt | Box size per dimension | Action |
 |---------|----------------------|--------|
-| 1 (initial) | max(25, detected_pocket_size) | Standard attempt |
-| 2 | 30 Å | First retry on failure |
-| 3 | 40 Å | Second retry |
-| 4 | 47.625 Å | Third retry |
-| 5 (fallback) | — | Switch to the deployed alternative method (KarmaDock) |
+| 1 (initial) | max(25, detected_pocket_size) | GPU attempt when available |
+| CPU fallback | same as initial | On any GPU failure, retry once with CPU `dock_molecule_qvina2` / `dock_molecule_vina` / `dock_molecule_qvina_w` |
+| 2 | 30 Å | First CPU box-enlargement retry |
+| 3 | 40 Å | Second CPU box-enlargement retry |
+| 4 | 47.625 Å | Final CPU Vina-family retry |
+| 5 (fallback) | — | After the CPU route is exhausted, switch to KarmaDock |
 
 Log every retry attempt (box size used, outcome) in `run_log.md`.
 
